@@ -174,6 +174,12 @@
   "file": "1042A265-400.webp",
   "url": "https://images.asics.com/is/image/asics/1042A265_400_SR_RT_GLB?wid=1200&fmt=png-alpha"
  },
+ "1042A278-250": {
+  "giong": 0.0,
+  "ngay": "2026-12-02",
+  "file": "1042A278-250.webp",
+  "url": "https://images.asics.com/is/image/asics/1042A278_250_SR_RT_GLB?wid=1200&fmt=png-alpha"
+ },
  "1042A279-100": {
   "giong": 0.901,
   "ngay": "2026-10-19",
@@ -1533,6 +1539,12 @@
  "401287-02": {
   "url": "(đã thay, sổ bị ghi đè)",
   "file": "401287-02.webp"
+ },
+ "401287-06": {
+  "giong": 0.0,
+  "ngay": "2026-12-02",
+  "file": "401287-06.webp",
+  "url": "https://images.puma.com/image/upload/w_1200/global/401287/06/sv01/fnd/PNA/fmt/png"
  },
  "401581-01": {
   "url": "(đã thay, sổ bị ghi đè)",
@@ -3478,6 +3490,9 @@
   "file": "DD1873-100.webp",
   "url": "https://images.stockx.com/images/Nike-Dunk-Low-Move-To-Zero-Pale-Coral-W-Product.jpg?w=800&dpr=1.5&fm=jpg&q=90"
  },
+ "DD1873-105": {
+  "khong_thay": "2026-12-02"
+ },
  "DD3111-100": {
   "giong": 0.532,
   "ngay": "2026-11-16",
@@ -4688,6 +4703,9 @@
  "FB7909-100": {
   "khong_thay": "2026-11-09"
  },
+ "FB7909-492": {
+  "khong_thay": "2026-12-02"
+ },
  "FB7920-010": {
   "giong": 0.0,
   "ngay": "2026-11-09",
@@ -5304,6 +5322,12 @@
   "giong": -3.046,
   "ngay": "2026-10-20",
   "file": "FZ2158-109.webp"
+ },
+ "FZ2158-120": {
+  "giong": 0.0,
+  "ngay": "2026-12-02",
+  "file": "FZ2158-120.webp",
+  "url": "https://static.nike.com/a/images/w_1200,c_limit,f_png/d5856d42-c9b8-4868-8d74-a429bef30228/W+ZOOM+VAPOR+PRO+3+HC.png"
  },
  "FZ2158-301": {
   "giong": 0.917,
@@ -6378,6 +6402,15 @@
    "them": 4
   }
  },
+ "HM9862-002": {
+  "giong": 0.0,
+  "ngay": "2026-12-02",
+  "file": "HM9862-002.webp",
+  "url": "https://static.nike.com/a/images/w_1200,c_limit,f_png/93f9f44a-16db-4c4e-a214-de48f06d54fa/NIKE+COURT+VISION+LO.png"
+ },
+ "HM9862-200": {
+  "khong_thay": "2026-12-02"
+ },
  "HP6516": {
   "giong": 0.171,
   "ngay": "2026-10-20",
@@ -6594,6 +6627,9 @@
  },
  "HV1449-100": {
   "khong_thay": "2026-10-20"
+ },
+ "HV1449-601": {
+  "khong_thay": "2026-12-02"
  },
  "HV1452-100": {
   "khong_thay": "2026-10-20",
@@ -7659,6 +7695,12 @@
    "them": 0
   }
  },
+ "IH4145": {
+  "giong": 0.0,
+  "ngay": "2026-12-02",
+  "file": "IH4145.webp",
+  "url": "https://images.stockx.com/images/adidas-Superstar-II-Beige-Off-White-Womens.jpg?w=800&dpr=1.5&fm=jpg&q=90"
+ },
  "IH4880": {
   "giong": 0.335,
   "ngay": "2026-10-20",
@@ -7708,6 +7750,12 @@
    "ngay": "2026-11-09",
    "them": 2
   }
+ },
+ "IH6561": {
+  "giong": 0.0,
+  "ngay": "2026-12-02",
+  "file": "IH6561.webp",
+  "url": "https://images.stockx.com/images/adidas-Samba-Jane-Maroon-Cream-White-Womens.jpg?w=800&dpr=1.5&fm=jpg&q=90"
  },
  "IH6630": {
   "giong": 0.452,
@@ -7778,6 +7826,12 @@
    "them": 2
   }
  },
+ "IH9762": {
+  "giong": 0.0,
+  "ngay": "2026-12-02",
+  "file": "IH9762.webp",
+  "url": "https://images.stockx.com/images/adidas-Handball-Spezial-Wonder-Beige-Cardboard.jpg?w=800&dpr=1.5&fm=jpg&q=90"
+ },
  "II0013": {
   "giong": 0.782,
   "ngay": "2026-10-20",
@@ -7787,6 +7841,12 @@
    "ngay": "2026-11-09",
    "them": 3
   }
+ },
+ "II7100-200": {
+  "giong": 0.0,
+  "ngay": "2026-12-02",
+  "file": "II7100-200.webp",
+  "url": "https://static.nike.com/a/images/w_1200,c_limit,f_png/1a4ed4a2-6ed4-442f-9da3-ab548a2c4880/M+ZOOM+GP+CHALLENGE+PRO+HC+PRM.png"
  },
  "II7102-601": {
   "giong": 0.906,
@@ -7798,11 +7858,23 @@
    "them": 4
   }
  },
+ "II7406-101": {
+  "giong": 0.0,
+  "ngay": "2026-12-02",
+  "file": "II7406-101.webp",
+  "url": "https://static.nike.com/a/images/w_1200,c_limit,f_png/41e247ea-fdb8-4d34-8dff-dbe827b91eb8/W+NIKE+FREE+METCON+7.png"
+ },
  "II7406-301": {
   "giong": 0.711,
   "ngay": "2026-10-19",
   "file": "II7406-301.webp",
   "url": "https://static.nike.com/a/images/w_1200,c_limit,f_png/0a52559c-26e1-4ae4-8557-15d40a2451a0/W+NIKE+FREE+METCON+7.png"
+ },
+ "II7406-610": {
+  "giong": 0.0,
+  "ngay": "2026-12-02",
+  "file": "II7406-610.webp",
+  "url": "https://static.nike.com/a/images/w_1200,c_limit,f_png/d28b0435-ddaf-4982-ad04-11a00dc39cd8/W+NIKE+FREE+METCON+7.png"
  },
  "IO2242-101": {
   "khong_thay": "2026-10-20",
@@ -8046,6 +8118,12 @@
    "ngay": "2026-11-09",
    "them": 3
   }
+ },
+ "JH6208": {
+  "giong": 0.0,
+  "ngay": "2026-12-02",
+  "file": "JH6208.webp",
+  "url": "https://images.stockx.com/images/adidas-Adizero-Evo-SL-White-Black-Womens-Product.jpg?w=800&dpr=1.5&fm=jpg&q=90"
  },
  "JH7299": {
   "giong": 0.266,
@@ -8822,6 +8900,12 @@
    "them": 3
   }
  },
+ "KI6901": {
+  "giong": 0.0,
+  "ngay": "2026-12-02",
+  "file": "KI6901.webp",
+  "url": "https://images.stockx.com/images/adidas-Adizero-EVO-SL-Woven-Core-Black.jpg?w=800&dpr=1.5&fm=jpg&q=90"
+ },
  "KI8482": {
   "giong": -0.04,
   "ngay": "2026-10-20",
@@ -9583,6 +9667,12 @@
   "file": "MR530TG.webp",
   "url": "https://nb.scene7.com/is/image/NB/mr530tg_nb_02_i?wid=1200&fmt=png-alpha"
  },
+ "MR530VS": {
+  "giong": 0.0,
+  "ngay": "2026-12-02",
+  "file": "MR530VS.webp",
+  "url": "https://nb.scene7.com/is/image/NB/mr530vs_nb_02_i?wid=1200&fmt=png-alpha"
+ },
  "MR530WBV": {
   "giong": 0.309,
   "ngay": "2026-10-19",
@@ -9623,6 +9713,9 @@
  },
  "O2320736": {
   "khong_thay": "2026-10-24"
+ },
+ "P651W13129": {
+  "khong_thay": "2026-12-02"
  },
  "U19063EN": {
   "giong": 0.616,
@@ -10005,6 +10098,12 @@
    "ngay": "2026-11-09",
    "them": 4
   }
+ },
+ "U20021OH": {
+  "giong": 0.0,
+  "ngay": "2026-12-02",
+  "file": "U20021OH.webp",
+  "url": "https://nb.scene7.com/is/image/NB/u20021oh_nb_02_i?wid=1200&fmt=png-alpha"
  },
  "U200227R": {
   "giong": 0.348,

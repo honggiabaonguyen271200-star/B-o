@@ -2552,6 +2552,14 @@
       document.head.appendChild(s);
     });
   }
+  // Hộp "Tin nhắn soạn sẵn" thu gọn (02/12: link tóm tắt rất dài làm bước chép – dán trông rối); tin nhắn chép đi vẫn đầy đủ
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-req-more]");
+    if (!b) return;
+    var open = b.closest("[data-req-box]").classList.toggle("is-open");
+    b.setAttribute("aria-expanded", open);
+    b.textContent = open ? "Thu gọn tin nhắn" : "Xem đầy đủ tin nhắn";
+  });
   function initCheckout() {
     var root = $("[data-checkout]");
     var cart = getCart();

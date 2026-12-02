@@ -32,7 +32,12 @@ Phạm vi: trang chủ, danh mục, trang hãng, trang mẫu, giỏ, gửi yêu 
 
 Kèm các sửa của lượt soát tự động cùng ngày (tương phản chữ phụ, cột chữ trang chính sách, vùng bấm, tiêu đề ẩn): xem `AGENTS.md`, mục skill impeccable.
 
-## Chưa sửa — cần chủ shop quyết
+## Chủ shop đã quyết 02/12: làm F6 và F7 (đã xong), F8 giữ nguyên
+
+- F6: bỏ khối "Mẫu theo hãng" và dải cam kết giữa trang chủ (dải cam kết vẫn có ở cuối mọi trang).
+- F7: hộp "Tin nhắn soạn sẵn" thu gọn, bấm "Xem đầy đủ tin nhắn" để mở; tin nhắn chép đi vẫn đầy đủ.
+
+## Danh sách khi soát
 
 | Mã | Mức | Ở đâu | Vấn đề | Đề xuất |
 |---|---|---|---|---|

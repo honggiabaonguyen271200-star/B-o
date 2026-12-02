@@ -1796,3 +1796,5 @@ button.sec__link { background: none; border: solid currentColor; border-width: 0
 button.sec__link svg { width: 16px; height: 16px; }
 @media (max-width: 520px) { .count-line__more { display: none; } .toolbar .count-line { flex: 0 1 auto; } } /* "1379 mẫu có …" bị cắt chữ trên điện thoại */
 .quick span small { margin-right: 4px; } /* "Từ1.500.000₫" dính liền ở hộp thêm nhanh */
+.req__msgbox:not(.is-open) .req__msg { max-height: 9.4em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+.req__more { display: inline-block; margin: 6px 0 4px; padding: 6px 0; font-size: 14px; }
