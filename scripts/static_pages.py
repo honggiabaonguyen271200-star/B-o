@@ -86,7 +86,9 @@ def share_image(code, shots):
         return None
     out = SP_IMG / (code + ".jpg")
     if Image is None:
-        return None  # chưa cài Pillow (pip install pillow): dùng logo
+        # Chưa cài Pillow (pip install pillow): không tạo được ảnh mới — giữ ảnh xem trước đang có, mẫu chưa có thì dùng logo.
+        # (02/12: trước đây trả về None cho mọi mẫu nên cả thư mục sp/anh bị xoá và merchant-feed rỗng.)
+        return ("sp/anh/" + out.name, 1200, 1200) if out.exists() else None
     if not out.exists() or out.stat().st_mtime < src.stat().st_mtime:
         with Image.open(src) as im:
             im = im.convert("RGBA")
@@ -687,7 +689,9 @@ def main():
     for f in SP_DIR.glob("*.html"):
         if f.name not in keep_html:
             f.unlink()
-    if SP_IMG.exists():
+    if Image is None:
+        print("CHÚ Ý: chưa cài Pillow (pip install pillow) — ảnh xem trước mới chưa được tạo, ảnh cũ được giữ nguyên.")
+    if SP_IMG.exists() and Image is not None:
         for f in SP_IMG.glob("*.jpg"):
             if f.name not in keep_img:
                 f.unlink()

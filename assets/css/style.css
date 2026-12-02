@@ -18,7 +18,7 @@
   --grad-soft: linear-gradient(135deg, #EEF2FB 0%, #F3ECFA 50%, #FBEDEF 100%);
   --ink: #15112B;
   --ink-2: #4A4560;
-  --muted: #6E6980;        /* chữ phụ (đủ tương phản trên nền trắng) */
+  --muted: #655F77;        /* chữ phụ: ≥ 4,5:1 cả trên nền trắng lẫn nền --mist (02/12: #6E6980 đo trên điện thoại chỉ 4,2:1 ở mã sản phẩm) */
   --muted-2: #8C879C;      /* chỉ dùng cho viền, biểu tượng */
   --line: #E7E4F0;
   --mist: #F4F2FA;
@@ -817,7 +817,7 @@ table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { background: var(--mist); font-weight: 600; font-size: 13px; }
 tr:last-child td, tr:last-child th { border-bottom: 0; }
-.callout { border-left: 4px solid var(--c-violet); background: var(--mist); padding: 14px 16px; margin: 16px 0; font-size: 14.5px; border-radius: 0 var(--r) var(--r) 0; }
+.callout { border: 1px solid var(--line); background: var(--mist); padding: 14px 16px; margin: 16px 0; font-size: 14.5px; border-radius: var(--r); }
 .info-list { list-style: none; padding: 0; margin: 0 0 1em; }
 .info-list li { padding: 12px 0; border-bottom: 1px solid var(--line); }
 .info-list b { display: inline-block; min-width: 150px; }
@@ -1769,3 +1769,23 @@ body.has-aura::after {
 /* Chỗ của đầu trang trước khi app.js dựng xong: trang tĩnh sp/ có sẵn nội dung, không bị đẩy xuống khi đầu trang hiện ra */
 #site-header { min-height: 171px; }
 @media (min-width: 1180px) { #site-header { min-height: 113px; } }
+
+/* ===== Soát chất lượng bằng skill impeccable (02/12): chỉ sửa lỗi đo được, không đổi nhận diện =====
+   - Tiêu đề xuống dòng cân nhau, đoạn văn không để lẻ một chữ ở dòng cuối */
+h1, h2, h3, h4 { text-wrap: balance; }
+p, li, dd, figcaption { text-wrap: pretty; }
+/* - Trang chữ (chính sách, bảo mật, giới thiệu, liên hệ): dòng dài ~115 ký tự khó đọc trên máy tính → cột chữ ~75 ký tự,
+     bảng size, ô thông tin vẫn rộng như cũ */
+.prose:not(:has(.about-cards, .contact-main, .table-wrap, .chart)) { max-width: 600px; } /* trang chỉ có chữ: cả cột hẹp lại, mục lục thẳng hàng với chữ */
+.prose > p:not(.actions), .prose > ol, .prose > ul:not(.info-list) { max-width: 640px; } /* trang có bảng / ô rộng: riêng đoạn văn ngắn dòng lại */
+.about__body p { max-width: 60ch; }
+/* - Chỗ bấm trên điện thoại: chấm chuyển banner trước chỉ cao 4px (lớp phủ bị cắt bởi overflow) → vùng bấm cao 28px,
+     vạch vẫn 4px; link cuối trang, "Lên đầu trang", "Hướng dẫn chọn size" cao từ 24px */
+.hero__dots { align-items: center; }
+.hero__dots button, .hero__dots button.is-active { height: 28px; background: none; overflow: visible; border-radius: 4px; }
+.hero__dots button::before { inset: 12px 0; border-radius: 4px; background: rgba(255, 255, 255, .35); }
+.hero__dots button::after { inset: 12px 0; border-radius: 4px; }
+.ft ul { gap: 3px; }
+.ft ul a { display: inline-block; padding: 3px 0; }
+.ft__bottom button { padding: 8px 0; }
+.pd__guide { padding: 5px 0; }
