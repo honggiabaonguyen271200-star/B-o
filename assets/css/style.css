@@ -1789,3 +1789,10 @@ p, li, dd, figcaption { text-wrap: pretty; }
 .ft ul a { display: inline-block; padding: 3px 0; }
 .ft__bottom button { padding: 8px 0; }
 .pd__guide { padding: 5px 0; }
+/* - Soát trải nghiệm (critique) 02/12 */
+.brand-tile[hidden] { display: none; }
+.brand-tile__word--long { height: auto; min-height: 58px; font-size: 22px; line-height: 1.1; text-align: center; letter-spacing: .02em; }
+button.sec__link { background: none; border: solid currentColor; border-width: 0 0 1.5px; border-radius: 0; padding: 4px 0 1px; font-family: inherit; cursor: pointer; }
+button.sec__link svg { width: 16px; height: 16px; }
+@media (max-width: 520px) { .count-line__more { display: none; } .toolbar .count-line { flex: 0 1 auto; } } /* "1379 mẫu có …" bị cắt chữ trên điện thoại */
+.quick span small { margin-right: 4px; } /* "Từ1.500.000₫" dính liền ở hộp thêm nhanh */

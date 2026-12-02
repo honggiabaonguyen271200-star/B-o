@@ -268,13 +268,17 @@
   function byNewest(a, b) { return (b.since || "").localeCompare(a.since || "") || (a.order - b.order); }
   var NEW_LIST = IN_STOCK.filter(isNew).sort(byNewest);
 
+  // Thứ tự hãng: theo BRAND_ORDER; hãng ngoài danh sách xếp sau, hãng nhiều mẫu trước (02/12: bộ lọc từng xếp hãng 1 mẫu lên đầu)
+  function brandSort(counts) {
+    return function (a, b) {
+      var ia = BRAND_ORDER.indexOf(a), ib = BRAND_ORDER.indexOf(b);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || (counts[b] || 0) - (counts[a] || 0) || a.localeCompare(b);
+    };
+  }
   function brandList() {
     var counts = {};
     IN_STOCK.forEach(function (p) { counts[p.brand] = (counts[p.brand] || 0) + 1; });
-    return Object.keys(counts).sort(function (a, b) {
-      var ia = BRAND_ORDER.indexOf(a), ib = BRAND_ORDER.indexOf(b);
-      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-    }).map(function (b) { return { name: b, count: counts[b] }; });
+    return Object.keys(counts).sort(brandSort(counts)).map(function (b) { return { name: b, count: counts[b] }; });
   }
   // Các dòng của một hãng còn hàng, theo thứ tự khai báo trong data/shop.js
   function lineList(brand) {
@@ -1558,11 +1562,27 @@
 
     var brandEl = $("[data-brands]");
     if (brandEl) {
-      brandEl.innerHTML = brands.map(function (b) {
-        return '<a class="brand-tile" href="' + brandUrl(b.name) + '">' + brandLogo(b.name, "brand-tile__logo", "brand-tile__word") +
+      // Hãng có logo hoặc từ 10 mẫu hiện sẵn; hãng chỉ vài mẫu gom sau nút "Xem thêm hãng khác"
+      // (02/12, soát impeccable: 25 ô hãng xếp dài gần 3 màn hình điện thoại, hơn nửa là hãng "có sẵn vài mẫu")
+      var isMain = function (b) { return b.count >= 10 || BRAND_LOGOS.indexOf(slug(b.name)) >= 0; };
+      var extra = brands.filter(function (b) { return !isMain(b); });
+      if (extra.length < 3) extra = [];
+      brandEl.innerHTML = brands.filter(function (b) { return extra.indexOf(b) < 0; }).concat(extra).map(function (b) {
+        var long = b.name.length > 11 ? " brand-tile__word--long" : ""; // tên dài (Maison Mihara Yasuhiro) từng tràn khỏi ô
+        return '<a class="brand-tile" href="' + brandUrl(b.name) + '"' + (extra.indexOf(b) >= 0 ? " hidden data-brand-extra" : "") + ">" + brandLogo(b.name, "brand-tile__logo", "brand-tile__word" + long) +
           '<span class="brand-tile__meta"><b>' + esc(b.name) + "</b><small>" + stockLine(b.count) + "</small></span></a>";
       }).join("") +
         '<a class="brand-tile brand-tile--all" href="shop.html"><span class="brand-tile__word" aria-hidden="true">TẤT CẢ</span><span class="brand-tile__meta"><b>Mọi đôi đang chờ bạn</b><small>Xem hết giày sẵn size</small></span></a>';
+      if (extra.length) {
+        brandEl.insertAdjacentHTML("afterend", '<div class="sec__foot"><button type="button" class="sec__link" data-brands-more aria-expanded="false">Xem thêm hãng khác' + I.down + "</button></div>");
+        var moreBtn = brandEl.parentNode.querySelector("[data-brands-more]");
+        moreBtn.addEventListener("click", function () {
+          var first = null;
+          $all("[data-brand-extra]", brandEl).forEach(function (el) { el.hidden = false; first = first || el; });
+          moreBtn.parentNode.remove();
+          if (first) first.focus(); // bàn phím / trình đọc màn hình đi tiếp từ hãng vừa hiện
+        });
+      }
     }
     var needsEl = $("[data-needs]");
     if (needsEl) needsEl.innerHTML = needsList().map(function (x) { return '<a class="need need--' + x.tone + '" href="' + x.href + '"><b>' + esc(x.label) + "</b><span>" + esc(x.sub) + "</span></a>"; }).join("");
@@ -1768,7 +1788,7 @@
     function section(titleText, html, open) {
       return '<details class="filter"' + (open ? " open" : "") + "><summary>" + titleText + I.down + '</summary><div class="filter__body">' + html + "</div></details>";
     }
-    var brandKeys = Object.keys(brandCount).sort(function (a, b) { return BRAND_ORDER.indexOf(a) - BRAND_ORDER.indexOf(b); });
+    var brandKeys = Object.keys(brandCount).sort(brandSort(brandCount));
     $(".filters__body", fEl).innerHTML =
       (!brand && brandKeys.length > 1 ? section("Thương hiệu", brandKeys.map(function (b) {
         return '<label class="check"><input type="checkbox" name="brand" value="' + esc(b) + '"> ' + esc(b) + " <small>" + brandCount[b] + "</small></label>";
@@ -1932,7 +1952,7 @@
       if (state.page > pages) state.page = pages;
       var start = (state.page - 1) * PAGE_SIZE;
       var chips = activeChips();
-      countEl.textContent = list.length + " mẫu có sẵn";
+      countEl.innerHTML = list.length + ' mẫu<span class="count-line__more"> có sẵn</span>';
       if (list.length) {
         CARD_SIZE = state.sizes.length === 1 ? state.sizes[0] : null;
         gridEl.innerHTML = list.slice(start, start + PAGE_SIZE).map(card).join("");
