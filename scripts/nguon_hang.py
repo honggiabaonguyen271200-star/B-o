@@ -11,6 +11,10 @@ Trong thư mục có các file .xlsx tải từ Google Sheet của NCC, tên fil
     thang*.xlsx  khối "TÊN MẪU-CODE / SIZE / GIÁ / TÌNH TRẠNG", chỉ lấy "SẴN …"
     ncc5*.xlsx   trang "CÓ SẴN": cột A tên mẫu (dòng tiêu đề nhóm: GIẦY…, QUẦN ÁO…), cột "Mã SP" ghi
                  mã-size ("WRS339620U-225 (EU 36 2/3)", "JX7761-XL"), "Giá CTV", "CÒN LẠI" > 0 là còn
+    ncc6*.xlsx   (thêm 14/12) mỗi trang một nhóm hãng: cột "TÊN" ghi "Tên / MÃ", các cột size ghi 1 là còn.
+                 **Bảng không ghi giá** (chủ shop dặn 14/12): size của mẫu web đang có lấy giá hiện tại của mẫu
+                 (size gần nhất); mẫu từng có trên web lấy giá cũ; mẫu mới lấy giá đặt riêng trong data/gia-rieng.csv
+                 (giá bán tham khảo Poizon do chủ shop gửi) — chưa có giá thì chưa lên web, liệt kê ở mục "Chờ giá"
 Link các bảng NCC không ghi trong kho mã (kho công khai): nằm trong lịch tự động kiểm hàng.
 
 Lấy giày và quần áo đang sẵn (bỏ hàng đang về, phụ kiện: tất, túi, mũ, Labubu…). Quần áo ghi "cat": "ao"
@@ -405,7 +409,81 @@ def parse_ncc5(path):
                        note=None) | {"gender_raw": rec["raw"]}
 
 
-PARSERS = {"ctv": parse_ctv, "hana": parse_hana, "trung": parse_trung, "thang": parse_thang, "ncc5": parse_ncc5}
+# Bảng thứ 6 (14/12): không ghi giá. Size ghi None; merge() tự tìm giá (xem đầu file).
+ADIDAS_UK = {"4": "36,5", "5": "38", "6": "39", "7": "40,5", "8": "42", "9": "43", "10": "44,5", "11": "46", "12": "47"}  # bảng size adidas, làm tròn như các bảng NCC khác
+NCC6_BRAND = [(r"adidas|samba", "Adidas"), (r"onitsuka", "Onitsuka Tiger"), (r"puma", "Puma"), (r"nike|jordan", "Nike"),
+              (r"jeep", "Jeep")]
+NCC6_SHORT = [(r"^NB\b", "New Balance"), (r"^AF1\b", "Nike Air Force 1"), (r"^Onitsuka\b(?!\s+Tiger)", "Onitsuka Tiger"),
+              (r"^SB\b", "Nike SB"), (r"^V2K\b", "Nike V2K"), (r"^Dunk\b", "Nike Dunk"), (r"^Air Max\b", "Nike Air Max"),
+              (r"^Jordan\b", "Air Jordan")]
+
+
+def parse_ncc6(path):
+    for tab, rows in read_book(path):
+        hi = next((i for i, r in enumerate(rows) if len(r) > 1 and txt(r[1]).upper() == "TÊN"), None)
+        if hi is None:
+            continue
+        head = rows[hi]
+        eu = {n: size_label(c) for n, c in enumerate(head) if n >= 3 and size_label(c)}
+        letters, uk = {n: letter_size(c) for n, c in enumerate(head) if n >= 3 and letter_size(c)}, {}
+        uk.update({n: m.group(1) for n, c in enumerate(head) if n >= 3 for m in [re.fullmatch(r"(?i)(\d{1,2})\s*uk", txt(c))] if m})
+        start = hi + 1
+        # dòng phụ ngay dưới tiêu đề: cùng các cột đó là size chữ (áo) hoặc size UK (dép Yeezy)
+        while start < len(rows) and not txt(rows[start][0]) and not txt(rows[start][1] if len(rows[start]) > 1 else ""):
+            for n, c in enumerate(rows[start]):
+                m = re.fullmatch(r"(?i)(\d{1,2})\s*uk", txt(c))
+                if m:
+                    uk[n] = m.group(1)
+                elif letter_size(c):
+                    letters[n] = letter_size(c)
+            start += 1
+        brand = next((b for pat, b in NCC6_BRAND if re.search(pat, tab, re.I)), None)
+        for r in rows[start:]:
+            cell = txt(r[1]) if len(r) > 1 else ""
+            if not cell or not txt(r[0]) or "/" not in cell:
+                continue
+            name, code = [x.strip() for x in cell.rsplit("/", 1)]
+            code = re.sub(r"\s+", "", code.upper()) if re.fullmatch(r"[A-Za-z0-9]{4,}(\s*-\s*[A-Za-z0-9]{1,4})?", code.strip()) and re.search(r"\d", code) else ""
+            for pat, full in NCC6_SHORT:
+                name = re.sub(pat, full, name, flags=re.I)
+            is_ao = bool(CLOTHES.search(name)) and not SHOES_WORD.search(name)
+            if brand and not is_ao and not re.match(r"(?i)(adidas|nike|air jordan|puma|onitsuka|jeep|champion|new balance|asics)\b", name):
+                name = f"{brand} {name}"
+            on = [n for n, c in enumerate(r) if n >= 3 and re.fullmatch(r"[1-9]\d*", txt(c))]
+            if is_ao:
+                cols = letters
+            elif re.search(r"(?i)yeezy\s+(foam|slide)", name):  # dép Yeezy: các cột đó là size UK (dòng phụ "4uk…12uk")
+                cols = {n: ADIDAS_UK.get(u) for n, u in uk.items()}
+            else:
+                cols = dict(eu)
+                cols.update({n: ADIDAS_UK.get(u) for n, u in uk.items() if n not in eu})
+            sizes = {cols[n]: None for n in on if cols.get(n)}
+            yield item("ncc6", tab, name, code, sizes, None, "ao" if is_ao else None)
+
+
+PARSERS = {"ctv": parse_ctv, "hana": parse_hana, "trung": parse_trung, "thang": parse_thang, "ncc5": parse_ncc5, "ncc6": parse_ncc6}
+PRICES = Path(__file__).resolve().parent.parent / "data" / "gia-rieng.csv"  # giá bán đặt riêng theo mã (nghìn đồng)
+
+
+def custom_prices():
+    import csv
+    if not PRICES.exists():
+        return {}
+    out = {}
+    with PRICES.open(encoding="utf-8-sig", newline="") as f:
+        for r in csv.reader(f):
+            if len(r) > 1 and r[0].strip() and r[0].strip() != "Mã" and price_k(r[1]):
+                out[r[0].strip().upper()] = price_k(r[1])
+    return out
+
+
+def nearest_price(known, size):
+    """Giá của size gần nhất đã có giá (bằng nhau thì lấy giá cao hơn); size chữ: giá thấp nhất."""
+    a = size_sort(size)
+    if a[0] != 0:
+        return min(known.values())
+    num = [(abs(size_sort(s)[1] - a[1]), -p) for s, p in known.items() if size_sort(s)[0] == 0]
+    return -min(num)[1] if num else min(known.values())
 
 
 # ---------- gộp + ghi ----------
@@ -501,7 +579,7 @@ def merge(items, old):
         # giày: bỏ size chữ (ô ghi lạc); quần áo: giữ cả size chữ lẫn size số (quần jean, đồ trẻ em)
         sizes = {s: p for s, p in it["sizes"].items() if kind == "ao" or not letter_size(s.split()[0])}
         it = dict(it, sizes=sizes)
-        rec = by.setdefault(code, {"code": code, "names": [], "tabs": set(), "sizes": {}, "srcs": {}, "notes": set(), "raw": "", "kinds": set()})
+        rec = by.setdefault(code, {"code": code, "names": [], "tabs": set(), "sizes": {}, "srcs": {}, "notes": set(), "raw": "", "kinds": set(), "free": {}})
         rec["kinds"].add(kind)
         if it["raw"]:
             rec["names"].append((it["src"], it["raw"]))
@@ -510,6 +588,9 @@ def merge(items, old):
         if it.get("note"):
             rec["notes"].add(it["note"])
         for s, p in it["sizes"].items():
+            if p is None:  # bảng không ghi giá: giá tìm ở bước sau
+                rec["free"].setdefault(s, it["src"])
+                continue
             if s not in rec["sizes"] or p < rec["sizes"][s]:
                 rec["sizes"][s] = p
                 rec["srcs"][s] = it["src"]
@@ -524,7 +605,7 @@ def merge(items, old):
                 break
         name = prev["name"] if prev else ""
         if not name:
-            for pref in ("ncc5", "trung", "thang", "hana", "ctv"):
+            for pref in ("ncc5", "trung", "thang", "hana", "ctv", "ncc6"):
                 cand = [clean_name(r, code) for s, r in rec["names"] if s == pref]
                 cand = [c for c in cand if len(c) > 3]
                 if cand:
@@ -558,9 +639,28 @@ def merge(items, old):
                 need_name.append(code)
             sizes = []
         retail = {s: gia_ban(p) for s, p in sizes}
+        # Size chỉ có ở bảng không ghi giá: giá hiện tại của mẫu (size gần nhất) > giá đặt riêng > giá cũ trên web; chưa có thì chờ
+        wait, how = [], None
+        free = [s for s in rec["free"] if s not in retail and (is_ao or not letter_size(s.split()[0]))]
+        if free and not (is_ao and code not in custom_names() and code_only(name, brand)):  # quần áo chỉ ghi mã: chờ có tên
+            prev_p = {x["s"]: x.get("p", prev.get("price")) for x in (prev or {}).get("sizes") or [] if x.get("p", prev.get("price"))}
+            base = dict(retail) or ({} if code in custom_prices() else prev_p)
+            how = "mẫu đang có" if base else "giá đặt riêng" if code in custom_prices() else "GIÁ CŨ trên web"
+            for s in free:
+                pr = nearest_price(base, s) if base else custom_prices().get(code) or (prev or {}).get("price")
+                if pr:
+                    retail[s] = pr
+                    rec["srcs"][s] = rec["free"][s]
+                else:
+                    wait.append(s)
+        all_sizes = sorted(retail, key=size_sort)
         price = min(retail.values()) if retail else (prev or {}).get("price")
         p = {"id": bp.slugify(code), "code": code, "name": name, "brand": brand, "gender": gender, "price": price,
-             "sizes": [dict({"s": s}, **({"p": retail[s]} if retail[s] != price else {})) for s, _ in sizes]}
+             "sizes": [dict({"s": s}, **({"p": retail[s]} if retail[s] != price else {})) for s in all_sizes]}
+        if wait:
+            p["_wait"] = sorted(wait, key=size_sort)
+        if how:
+            p["_how"] = how
         if is_ao:
             p["cat"] = "ao"
             # quần áo có cả size chữ lẫn size số: size số đọc từ trang giày của cùng bảng (cột size giày) → bỏ
@@ -574,6 +674,7 @@ def merge(items, old):
             p["note"] = "; ".join(notes)
         p["_srcs"] = rec["srcs"]
         p["_ctv"] = {s: v for s, v in sizes if s in {x["s"] for x in p["sizes"]}}
+        p["_free"] = sorted((s for s in p["_srcs"] if p["_srcs"][s] == "ncc6" and s in retail), key=size_sort)
         out.append(p)
     return out, sorted(set(need_name)), errs
 
@@ -599,6 +700,12 @@ def report(new, old, need_name, errs, counts):
     lst("Hết hàng", gone, lambda c: f"- {c} {old_by[c]['name']}")
     lst("Đổi giá", price, lambda c: f"- {c} {new_by[c]['name']}: {old_by[c].get('price')}k → {new_by[c]['price']}k")
     lst("Cần đặt tên (bảng chỉ ghi mã)", need_name, lambda c: f"- {c} (đang để: {new_by[c]['name']})")
+    free = [c for c, p in new_by.items() if p.get("_free")]
+    lst("Size lấy từ bảng không ghi giá (giá theo mẫu đang có / giá cũ / giá đặt riêng)", free,
+        lambda c: f"- {c} {new_by[c]['name']} · {new_by[c]['price']}k · size {', '.join(new_by[c]['_free'])}"
+                  + ("" if new_by[c].get("_how") == "mẫu đang có" else " · " + str(new_by[c].get("_how"))))
+    lst("Chờ giá (mẫu chỉ có ở bảng không ghi giá, chưa lên web)", [c for c, p in new_by.items() if p.get("_wait")],
+        lambda c: f"- {c} {new_by[c]['name']} · size {', '.join(new_by[c]['_wait'])}")
     lst("Dòng không đọc được mã", errs, lambda e: f"- {e}")
     return "\n".join(L) + "\n"
 
@@ -638,6 +745,9 @@ def main():
         p["order"] = i
         p.pop("_srcs", None)
         p.pop("_ctv", None)
+        p.pop("_free", None)
+        p.pop("_wait", None)
+        p.pop("_how", None)
         img = bp.find_image(p["code"])
         if img:
             p["image"] = img

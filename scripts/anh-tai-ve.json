@@ -368,6 +368,12 @@
    "them": 4
   }
  },
+ "1074A045-104": {
+  "giong": 0.0,
+  "ngay": "2026-12-14",
+  "file": "1074A045-104.webp",
+  "url": "https://images.asics.com/is/image/asics/1074A045_104_SR_RT_GLB?wid=1200&fmt=png-alpha"
+ },
  "1074A045-403": {
   "giong": 0.083,
   "ngay": "2026-10-19",
@@ -617,6 +623,9 @@
    "ngay": "2026-11-09",
    "them": 0
   }
+ },
+ "1183B480-105": {
+  "khong_thay": "2026-12-14"
  },
  "1183B480-200": {
   "khong_thay": "2026-10-24"
@@ -1824,6 +1833,9 @@
  "553558-044": {
   "khong_thay": "2026-10-20"
  },
+ "553558-045": {
+  "khong_thay": "2026-12-14"
+ },
  "553558-047": {
   "giong": 0.902,
   "ngay": "2026-10-19",
@@ -2212,6 +2224,12 @@
   "ngay": "2026-11-16",
   "file": "555112-002.webp",
   "url": "https://images.stockx.com/images/Air-Jordan-1-Mid-Pinksicle-GS-Product.jpg?w=800&dpr=1.5&fm=jpg&q=90"
+ },
+ "604133-050": {
+  "giong": 0.0,
+  "ngay": "2026-12-14",
+  "file": "604133-050.webp",
+  "url": "https://static.nike.com/a/images/w_1200,c_limit,f_png/ccdd3e15-739f-479e-af94-5cbaf08d9814/AIR+MAX+PLUS.png"
  },
  "618919-029": {
   "khong_thay": "2026-10-20"
@@ -3633,6 +3651,12 @@
    "them": 0
   }
  },
+ "DH3161-100": {
+  "giong": 0.0,
+  "ngay": "2026-12-14",
+  "file": "DH3161-100.webp",
+  "url": "https://static.nike.com/a/images/w_1200,c_limit,f_png/46c88fa2-8d40-46ad-8c0c-c40e05776738/WMNS+NIKE+COURT+LEGACY+NN.png"
+ },
  "DH3162-100": {
   "giong": 0.82,
   "ngay": "2026-10-19",
@@ -4993,6 +5017,12 @@
    "them": 0
   }
  },
+ "FN6703-001": {
+  "giong": 0.0,
+  "ngay": "2026-12-14",
+  "file": "FN6703-001.webp",
+  "url": "https://images.stockx.com/images/Nike-V2K-Run-Platinum-Violet-Womens.jpg?w=800&dpr=1.5&fm=jpg&q=90"
+ },
  "FN6952-100": {
   "giong": 0.037,
   "ngay": "2026-11-16",
@@ -5472,6 +5502,12 @@
    "ngay": "2026-11-09",
    "them": 4
   }
+ },
+ "FZ5808-105": {
+  "giong": 0.0,
+  "ngay": "2026-12-14",
+  "file": "FZ5808-105.webp",
+  "url": "https://images.stockx.com/images/Nike-Air-Max-1-Essential-Summit-White-University-Gold-Product.jpg?w=800&dpr=1.5&fm=jpg&q=90"
  },
  "FZ5869": {
   "giong": 0.265,
@@ -6325,6 +6361,18 @@
    "them": 3,
    "nguon": "images.stockx.com"
   }
+ },
+ "HJ5228-101": {
+  "giong": 0.0,
+  "ngay": "2026-12-14",
+  "file": "HJ5228-101.webp",
+  "url": "https://static.nike.com/a/images/w_1200,c_limit,f_png/049f7a7e-a122-4f8d-b020-e26499a035df/NIKE+V5+RNR.png"
+ },
+ "HJ5228-102": {
+  "khong_thay": "2026-12-14"
+ },
+ "HJ5228-105": {
+  "khong_thay": "2026-12-14"
  },
  "HJ5269-100": {
   "khong_thay": "2026-10-20",
@@ -7876,6 +7924,9 @@
   "file": "II7406-610.webp",
   "url": "https://static.nike.com/a/images/w_1200,c_limit,f_png/d28b0435-ddaf-4982-ad04-11a00dc39cd8/W+NIKE+FREE+METCON+7.png"
  },
+ "IM1652-600": {
+  "khong_thay": "2026-12-14"
+ },
  "IO2242-101": {
   "khong_thay": "2026-10-20",
   "goc": {
@@ -8961,6 +9012,12 @@
    "nguon": "images.puma.com"
   }
  },
+ "M1000B": {
+  "giong": 0.0,
+  "ngay": "2026-12-14",
+  "file": "M1000B.webp",
+  "url": "https://nb.scene7.com/is/image/NB/m1000b_nb_02_i?wid=1200&fmt=png-alpha"
+ },
  "M1000CA": {
   "giong": 0.687,
   "ngay": "2026-10-19",
@@ -8970,6 +9027,12 @@
    "ngay": "2026-11-09",
    "them": 4
   }
+ },
+ "M1000D": {
+  "giong": 0.0,
+  "ngay": "2026-12-14",
+  "file": "M1000D.webp",
+  "url": "https://nb.scene7.com/is/image/NB/m1000d_nb_02_i?wid=1200&fmt=png-alpha"
  },
  "M1000EA": {
   "giong": 0.293,
@@ -9023,6 +9086,12 @@
    "ngay": "2026-11-09",
    "them": 4
   }
+ },
+ "M1000N": {
+  "giong": 0.0,
+  "ngay": "2026-12-14",
+  "file": "M1000N.webp",
+  "url": "https://nb.scene7.com/is/image/NB/m1000n_nb_02_i?wid=1200&fmt=png-alpha"
  },
  "M1000PSB": {
   "khong_thay": "2026-10-19",
@@ -9726,6 +9795,12 @@
    "ngay": "2026-11-09",
    "them": 4
   }
+ },
+ "U19063FT": {
+  "giong": 0.0,
+  "ngay": "2026-12-14",
+  "file": "U19063FT.webp",
+  "url": "https://nb.scene7.com/is/image/NB/u19063ft_nb_02_i?wid=1200&fmt=png-alpha"
  },
  "U190652H": {
   "giong": 0.63,
