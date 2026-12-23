@@ -66,3 +66,4 @@ Còn chờ giá (không có mẫu cùng dòng để so): SL001B1 dép SMFK Đen,
 | PX231WAS575-1 | 1180 | mẫu cùng dòng đang bán (10 mẫu, 750–1300k) |
 | PX231WAS575-2 | 1180 | mẫu cùng dòng đang bán (10 mẫu, 750–1300k) |
 | PX241WAS932-1 | 1180 | mẫu cùng dòng đang bán (10 mẫu, 750–1300k) |
+| 1183C102-205 | 3310 | mẫu cùng dòng đang bán (22 mẫu, 2900–4180k), 23/12 |
