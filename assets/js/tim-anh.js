@@ -1,7 +1,8 @@
 /* Tìm mẫu bằng hình ảnh (chủ shop yêu cầu 26/12). Chỉ tải khi bấm nút máy ảnh ở ô tìm kiếm.
    Ảnh được so ngay trên máy của người dùng, không gửi đi đâu:
-   - assets/tim-anh/model.onnx   máy nhận diện DINOv2-small (Meta, giấy phép Apache 2.0, bản nén 13 MB)
-   - assets/tim-anh/can-chinh.bin  phép căn chỉnh theo ảnh của shop (bỏ qua nền, ánh sáng, góc chụp)
+   - assets/tim-anh/khoanh.onnx     khoanh từng đôi trong ảnh: DINOv2-small (Meta, Apache 2.0, 15 MB)
+   - assets/tim-anh/nhan-dien.onnx  nhận mẫu: Marqo FashionSigLIP (Apache 2.0, 54 MB)
+   - assets/tim-anh/can-chinh.bin   phép căn chỉnh theo ảnh của shop (bỏ qua nền, ánh sáng, góc chụp)
    - assets/tim-anh/ort*         onnxruntime-web (Microsoft, giấy phép MIT) để chạy máy nhận diện trong trình duyệt
    - data/tim-anh.json + .bin    "dấu vân tay" của mọi ảnh sản phẩm, do scripts/tim_anh.py tạo
    Cách chuẩn bị ảnh ở đây (vuông, nền trắng, SIZE px) phải giống scripts/tim_anh.py. */
@@ -50,8 +51,15 @@
       document.head.appendChild(s);
     });
   }
+  // Máy đã dùng bản trước: xoá bộ nhận diện cũ khỏi bộ nhớ
+  function clean() {
+    if (window.caches) caches.open("slife-tim-anh").then(function (c) {
+      c.keys().then(function (ks) { ks.forEach(function (k) { if (/tim-anh\/model\.onnx/.test(k.url)) c.delete(k); }); });
+    }).catch(function () { /* không sao */ });
+  }
   function load() {
     if (ready) return ready;
+    clean();
     ready = Promise.all([
       fetch(url("data/tim-anh.json"), { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("index"); return r.json(); }),
       window.ort ? 0 : script(url(DIR + "ort.wasm.min.js")),
@@ -59,16 +67,22 @@
       var info = a[0];
       window.ort.env.wasm.numThreads = 1;
       window.ort.env.wasm.wasmPaths = url(DIR);
+      var done = [0, 0], all = info.size[0] + info.size[1];
+      function part(i) { return function (x) { done[i] = x * info.size[i]; progress((done[0] + done[1]) / all); }; }
       return Promise.all([
         getBig("data/tim-anh.bin", info.v, function () {}),
-        getBig(DIR + "model.onnx", info.model, function (x) { progress(x); }, info.size),
+        getBig(DIR + "khoanh.onnx", "1", part(0), info.size[0]),
+        getBig(DIR + "nhan-dien.onnx", info.model, part(1), info.size[1]),
         getBig(DIR + "can-chinh.bin", info.model, function () {}),
       ]).then(function (b) {
         var rows = info.n.reduce(function (a, x) { return a + x; }, 0);
         if (b[0].byteLength !== rows * info.dim) throw new Error("index size");
         progress(1);
-        return window.ort.InferenceSession.create(b[1], { executionProviders: ["wasm"] }).then(function (ses) {
-          return { ses: ses, vec: new Int8Array(b[0]), cal: new Float32Array(b[2]), dim: info.dim, codes: info.codes, n: info.n, line: info.line, lines: info.lines };
+        var opt = { executionProviders: ["wasm"] };
+        return window.ort.InferenceSession.create(b[1], opt).then(function (find) {
+          return window.ort.InferenceSession.create(b[2], opt).then(function (know) { return [find, know]; });
+        }).then(function (s) {
+          return { find: s[0], know: s[1], vec: new Int8Array(b[0]), cal: new Float32Array(b[3]), dim: info.dim, codes: info.codes, n: info.n, line: info.line, lines: info.lines };
         });
       });
     });
@@ -77,14 +91,13 @@
   }
 
   // Phần ảnh đã chọn → ô vuông nền trắng SIZE px → dãy số cho máy nhận diện
-  function tensor(img, box, flip) {
+  function tensor(img, box, know) { // know: cách đổi màu của bộ nhận mẫu (−1…1)
     var k = Math.max(box.w, box.h), c = document.createElement("canvas");
     // thu nhỏ từng nửa một để ảnh lớn không bị rỗ
     var cur = Math.max(SIZE, Math.min(k, SIZE * 8));
     c.width = c.height = cur;
     var g = c.getContext("2d");
     g.fillStyle = "#fff"; g.fillRect(0, 0, cur, cur);
-    if (flip) { g.translate(cur, 0); g.scale(-1, 1); }
     var r = cur / k;
     g.imageSmoothingQuality = "high";
     g.drawImage(img, box.x, box.y, box.w, box.h, (k - box.w) / 2 * r, (k - box.h) / 2 * r, box.w * r, box.h * r);
@@ -95,31 +108,23 @@
       h.drawImage(c, 0, 0, nx, nx); c = d; cur = nx;
     }
     var px = c.getContext("2d").getImageData(0, 0, SIZE, SIZE).data, n = SIZE * SIZE, out = new Float32Array(3 * n);
-    var mean = [.485, .456, .406], std = [.229, .224, .225];
+    var mean = know ? [.5, .5, .5] : [.485, .456, .406], std = know ? [.5, .5, .5] : [.229, .224, .225];
     for (var i = 0; i < n; i++) for (var ch = 0; ch < 3; ch++) out[ch * n + i] = (px[4 * i + ch] / 255 - mean[ch]) / std[ch];
     return new window.ort.Tensor("float32", out, [1, 3, SIZE, SIZE]);
   }
-  // Chạy máy nhận diện: 384 số cho cả ảnh, rồi 384 số cho từng ô trong lưới 16 × 16
-  function tokens(m, t) {
-    var f = {}; f[m.ses.inputNames[0]] = t;
-    return m.ses.run(f).then(function (o) { return o[m.ses.outputNames[0]].data; });
+  // tokens: 384 số cho cả ảnh, rồi 384 số cho từng ô trong lưới 16 × 16 (để khoanh); embed: 256 số của một mẫu (để so)
+  function call(ses, t) {
+    var f = {}; f[ses.inputNames[0]] = t;
+    return ses.run(f).then(function (o) { return o[ses.outputNames[0]].data; });
   }
+  function tokens(m, t) { return call(m.find, t); }
   function embed(m, t) {
-    return tokens(m, t).then(function (v) {
-      var h = RAW / 2, cells = v.length / h, raw = new Float32Array(RAW), out = new Float32Array(m.dim), i, j;
-      // nửa đầu: cả ảnh; nửa sau: trung bình các ô nhỏ — mỗi nửa đưa về cùng độ dài
-      for (i = 0; i < h; i++) {
-        raw[i] = v[i];
-        for (j = 1; j < cells; j++) raw[h + i] += v[j * h + i];
-      }
-      [0, h].forEach(function (from) {
-        var s = 0;
-        for (i = 0; i < h; i++) s += raw[from + i] * raw[from + i];
-        s = Math.sqrt(2 * s) || 1;
-        for (i = 0; i < h; i++) raw[from + i] /= s;
-      });
+    return call(m.know, t).then(function (raw) {
+      var out = new Float32Array(m.dim), i, j, size = 0;
+      for (i = 0; i < RAW; i++) size += raw[i] * raw[i];
+      size = Math.sqrt(size) || 1;
       for (i = 0; i < RAW; i++) {
-        var d = raw[i] - m.cal[RAW + i];
+        var d = raw[i] / size - m.cal[RAW + i];
         for (j = 0; j < m.dim; j++) out[j] += d * m.cal[2 * RAW + i * m.dim + j];
       }
       var len = 0;
@@ -154,12 +159,12 @@
     var IW = img.naturalWidth, IH = img.naturalHeight, s = Math.min(IW, IH), G = 32 / s;
     if (Math.max(IW, IH) > s * 6) return Promise.resolve([]);
     var W = Math.max(1, Math.round(IW * G)), H = Math.max(1, Math.round(IH * G)), sum = new Float32Array(W * H), cnt = new Float32Array(W * H);
-    var w = m.cal.subarray(2 * RAW + RAW * m.dim), h = RAW / 2;
+    var w = m.cal.subarray(2 * RAW + RAW * m.dim), h = 384;
     function pass(k) {
       var jobs = [];
       starts(IH, k).forEach(function (y) { starts(IW, k).forEach(function (x) { jobs.push([x, y]); }); });
       return jobs.reduce(function (p, j) {
-        return p.then(function () { return tokens(m, tensor(img, { x: j[0], y: j[1], w: k, h: k }, false)); }).then(function (v) {
+        return p.then(function () { return tokens(m, tensor(img, { x: j[0], y: j[1], w: k, h: k })); }).then(function (v) {
           var z = new Float32Array(256);
           for (var c = 0; c < 256; c++) { var a = w[h]; for (var i = 0; i < h; i++) a += v[(c + 1) * h + i] * w[i]; z[c] = 1 / (1 + Math.exp(-a)); }
           var x0 = Math.round(j[0] * G), y0 = Math.round(j[1] * G), n = Math.round(k * G);
@@ -206,16 +211,16 @@
   }
 
   // Xếp hạng: điểm giống của từng mẫu + điểm của cả dòng. main: cùng dòng với mẫu đứng đầu hoặc giống gần bằng; more: còn lại
-  function rank(m, qs) {
+  function rank(m, q) {
     var row = 0, by = {}, lines = {}, list = [];
     S.PRODUCTS.forEach(function (p) { by[p.code || p.id] = p; });
     m.codes.forEach(function (c, i) {
       var best = -9;
-      for (var k = 0; k < m.n[i]; k++, row++) qs.forEach(function (v) {
+      for (var k = 0; k < m.n[i]; k++, row++) {
         var s = 0, o = row * m.dim;
-        for (var d = 0; d < m.dim; d++) s += v[d] * m.vec[o + d];
+        for (var d = 0; d < m.dim; d++) s += q[d] * m.vec[o + d];
         if (s > best) best = s;
-      });
+      }
       if (!by[c]) return;
       var l = m.line[i] < 0 ? "?" + i : m.line[i];
       list.push({ p: by[c], s: best / 400, l: l }); // 400: SCALE trong scripts/tim_anh.py
@@ -225,13 +230,13 @@
       var v = lines[l].sort(function (a, b) { return b - a; }).slice(0, 3), s = v.reduce(function (a, b) { return a + b; }, 0);
       lines[l] = (s + (3 - v.length) * v[v.length - 1] * .6) / 3;
     });
-    list.forEach(function (x) { x.t = x.s + .5 * lines[x.l]; });
+    list.forEach(function (x) { x.t = x.s + .3 * lines[x.l]; });
     list.sort(function (a, b) { return b.t - a.t; });
     var top = list[0], max = Math.max.apply(null, list.map(function (x) { return x.s; })), main = [], near = [], more = [];
     list.forEach(function (x) {
       if (x.l === top.l && x.s > max * .35) main.push(x.p);
       else if (x.s === max) near.unshift(x.p);
-      else (x.s >= max - .04 ? near : more).push(x.p);
+      else (x.s >= max - .07 ? near : more).push(x.p);
     });
     // mẫu khác dòng mà giống nhất từng tấm ảnh: đứng thứ 2 (chỉ khi ảnh đủ rõ); các mẫu khác dòng còn lại xếp sau mẫu cùng dòng
     if (max >= .45 && near.length && list.some(function (x) { return x.p === near[0] && x.s === max; })) main.splice(1, 0, near.shift());
@@ -318,8 +323,8 @@
       var id = ++job, stop = {};
       function live() { if (id !== job) throw stop; }
       list.innerHTML = list2.innerHTML = ""; more.hidden = true;
-      say(!ready ? "Đang tải bộ nhận diện (chỉ lần đầu)…" : "Đang tìm…");
-      progress = function (x) { if (id === job) say(x < 1 ? "Đang tải bộ nhận diện (chỉ lần đầu): " + Math.round(x * 100) + "%" : "Đang tìm…"); };
+      say(!ready ? "Đang tải bộ nhận diện (chỉ lần đầu, khoảng 70 MB)…" : "Đang tìm…");
+      progress = function (x) { if (id === job) say(x < 1 ? "Đang tải bộ nhận diện (chỉ lần đầu, khoảng 70 MB): " + Math.round(x * 100) + "%" : "Đang tìm…"); };
       load().then(function (eng) {
         live(); say(auto ? "Đang khoanh mẫu trong ảnh…" : "Đang tìm…");
         return wait().then(function () { return auto ? detect(eng, img) : null; }).then(function (b) {
@@ -333,10 +338,10 @@
           return wait();
         }).then(function () {
           var r = { x: box.x * img.naturalWidth, y: box.y * img.naturalHeight, w: box.w * img.naturalWidth, h: box.h * img.naturalHeight };
-          return embed(eng, tensor(img, r, false)).then(function (a) { return embed(eng, tensor(img, r, true)).then(function (c) { return [a, c]; }); });
-        }).then(function (qs) {
+          return embed(eng, tensor(img, r, true)); // so thêm ảnh lật ngược chỉ đúng hơn ~2% mà chậm gấp đôi
+        }).then(function (q) {
           live();
-          var got = rank(eng, qs);
+          var got = rank(eng, q);
           list.innerHTML = got.main.map(card).join(""); list2.innerHTML = got.more.map(card).join("");
           list2.hidden = true; rest.hidden = false; more.hidden = false;
           say(got.best < .4 ? "Ảnh chưa rõ hoặc web chưa có đúng mẫu này. Gần nhất" + (got.line ? " là dòng " + got.line : "") + ":" : got.line ? "Giống nhất là dòng " + got.line + ":" : "Các mẫu giống nhất:");
@@ -347,6 +352,7 @@
         });
       }).catch(function (e) {
         if (e === stop || id !== job) return;
+        progress = function () {}; // file khác còn đang tải thì không ghi đè câu báo lỗi
         if (window.console) console.warn("tim-anh", e);
         say(/^file:/.test(location.protocol) ? "Tính năng này chạy trên web thật hoặc khi mở bằng xem-web.bat." : "Chưa tải được bộ nhận diện. Bạn kiểm tra mạng rồi bấm “Tìm trong khung” để thử lại.");
       });

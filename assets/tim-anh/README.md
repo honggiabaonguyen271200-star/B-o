@@ -4,7 +4,8 @@ Chỉ tải khi khách bấm nút máy ảnh. Không sửa tay.
 
 | File | Nguồn | Giấy phép |
 | --- | --- | --- |
-| `model.onnx` | DINOv2-small của Meta (`facebook/dinov2-small`), bản ONNX 4-bit `Xenova/dinov2-small` `model_q4f16.onnx` | Apache License 2.0 |
+| `khoanh.onnx` | Khoanh giày trong ảnh: DINOv2-small của Meta (`facebook/dinov2-small`), bản ONNX 4-bit `Xenova/dinov2-small` `model_q4.onnx` | Apache License 2.0 |
+| `nhan-dien.onnx` | Nhận mẫu: `Marqo/marqo-fashionSigLIP`, `vision_model_q4f16.onnx` | Apache License 2.0 |
 | `ort*` | onnxruntime-web 1.20.1 của Microsoft | MIT |
 | `can-chinh.bin` | Phép căn chỉnh tính riêng từ ảnh của shop (float32: 768 số trung bình ảnh shop, 768 số trung bình ảnh khách, ma trận 768 × 256, 385 số chấm vùng có sản phẩm) để bỏ qua nền, ánh sáng, góc chụp | của shop |
 

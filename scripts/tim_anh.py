@@ -6,7 +6,7 @@ Cần: python -m pip install numpy onnxruntime pillow. Thiếu thì bỏ qua: t�
 chạy với danh sách cũ, chỉ chưa biết mẫu mới.
 
 Ghi: data/tim-anh.bin (mỗi ảnh 256 số), data/tim-anh.json (mã + số ảnh từng mã, cho web),
-scripts/tim-anh-so.json (sổ ảnh đã làm). `--lam-lai`: làm lại toàn bộ (khoảng 3 phút).
+scripts/tim-anh-so.json (sổ ảnh đã làm). `--lam-lai`: làm lại toàn bộ (khoảng 7 phút).
 Cách chuẩn bị ảnh phải giống assets/js/tim-anh.js.
 """
 import hashlib
@@ -83,7 +83,7 @@ def session():
         so = ort.SessionOptions()
         so.intra_op_num_threads = 1
         cal = np.fromfile(LIB / "can-chinh.bin", "<f4")
-        _ses = (ort.InferenceSession(str(LIB / "model.onnx"), so, providers=["CPUExecutionProvider"]),
+        _ses = (ort.InferenceSession(str(LIB / "nhan-dien.onnx"), so, providers=["CPUExecutionProvider"]),
                 cal[:RAW], cal[RAW:2 * RAW], cal[2 * RAW:2 * RAW + RAW * DIM].reshape(RAW, DIM))
     return _ses
 
@@ -101,12 +101,20 @@ def embed(im, customer=False):
     """Ảnh PIL → 256 số. customer=True: ảnh khách gửi (dùng để thử trên máy)."""
     import numpy as np
     ses, mean_shop, mean_cust, mat = session()
-    x = (np.asarray(square(im.convert("RGB")), np.float32) / 255 - [.485, .456, .406]) / [.229, .224, .225]
-    o = ses.run(None, {ses.get_inputs()[0].name: x.transpose(2, 0, 1)[None].astype(np.float32)})[0][0]
-    a, b = o[0], o[1:].mean(0)
-    v = np.concatenate([a / np.linalg.norm(a), b / np.linalg.norm(b)]) / 2 ** .5
+    x = np.asarray(square(im.convert("RGB")), np.float32) / 127.5 - 1
+    v = ses.run(None, {ses.get_inputs()[0].name: x.transpose(2, 0, 1)[None].astype(np.float32)})[0][0]
+    v = v / np.linalg.norm(v)
     v = (v - (mean_cust if customer else mean_shop)) @ mat
     return v / np.linalg.norm(v)
+
+
+def lifestyle(name):
+    """Ảnh chụp ngoài đời (nền phòng, sàn, tay cầm…)? Nhìn viền ảnh: nhiều màu và ít chỗ trắng."""
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(Image.open(IMG / name).convert("RGB").resize((64, 64)), float)
+    edge = np.concatenate([a[:3].reshape(-1, 3), a[:, :3].reshape(-1, 3), a[:, -3:].reshape(-1, 3)])
+    return edge.std(0).mean() > 14 and (edge.min(1) > 225).mean() < .5
 
 
 def one(name):
@@ -130,14 +138,25 @@ def run(redo=False):
     codes = [c for c in dict.fromkeys(p.get("code") or p["id"] for p in products) if photos.get(c)]
     fam = families(products)
     names = sorted({fam[c] for c in codes} - {""})
-    model = digest(LIB / "model.onnx", LIB / "can-chinh.bin")
-    old = {}
+    model = digest(LIB / "nhan-dien.onnx", LIB / "can-chinh.bin")
+    old, real = {}, {}  # real: ảnh nào chụp ngoài đời (đã xem lần trước thì không xem lại)
     if BOOK.exists() and BIN.exists() and not redo:
         book = json.loads(BOOK.read_text(encoding="utf-8"))
         rows = np.fromfile(BIN, np.int8)
         if book["model"] == model and rows.size == len(book["files"]) * DIM:
             old = {tuple(f): r for f, r in zip(book["files"], rows.reshape(-1, DIM))}
-    files = [(f, digest(IMG / f)) for c in codes for f in photos[c]]
+            real = {**{f: False for f in old}, **{tuple(f): True for f in book.get("real", [])}}
+    # Bỏ ảnh chụp ngoài đời: chỉ vài mẫu có, nên ảnh khách chụp tay luôn bị kéo về các mẫu đó (lỗi chủ shop báo 26/12)
+    use = {}
+    for c in codes:
+        shots = [(f, digest(IMG / f)) for f in photos[c]]
+        for s in shots:
+            if s not in real:
+                real[s] = bool(lifestyle(s[0]))
+        use[c] = [s for s in shots if not real[s]] or shots
+    files = [s for c in codes for s in use[c]]
+    shown = {f for c in codes for f in photos[c]}
+    skipped = sorted(s for s, r in real.items() if r and s[0] in shown)
     todo = [f for f in files if f not in old]
     if todo:
         if len(todo) > 40:
@@ -148,10 +167,10 @@ def run(redo=False):
             new = [one(f) for f, _ in todo]
         old.update(zip(todo, new))
     data = np.stack([old[f] for f in files]).tobytes()
-    info = {"v": hashlib.md5(data).hexdigest()[:10], "model": model, "size": (LIB / "model.onnx").stat().st_size, "dim": DIM, "codes": codes, "n": [len(photos[c]) for c in codes],
+    info = {"v": hashlib.md5(data).hexdigest()[:10], "model": model, "size": [(LIB / n).stat().st_size for n in ("khoanh.onnx", "nhan-dien.onnx")], "dim": DIM, "codes": codes, "n": [len(use[c]) for c in codes],
             "lines": names, "line": [names.index(fam[c]) if fam[c] else -1 for c in codes]}
     for path, blob in ((BIN, data), (INFO, json.dumps(info, ensure_ascii=False, separators=(",", ":")).encode()),
-                       (BOOK, json.dumps({"model": model, "files": files}, separators=(",", ":")).encode())):
+                       (BOOK, json.dumps({"model": model, "files": files, "real": skipped}, separators=(",", ":")).encode())):
         if not path.exists() or path.read_bytes() != blob:
             path.write_bytes(blob)
     print(f"Tìm bằng hình ảnh: {len(codes)} mẫu, {len(files)} ảnh ({len(todo)} ảnh mới làm).")
