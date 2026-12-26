@@ -108,7 +108,7 @@ def run(redo=False):
             new = [one(f) for f, _ in todo]
         old.update(zip(todo, new))
     data = np.stack([old[f] for f in files]).tobytes()
-    info = {"v": hashlib.md5(data).hexdigest()[:10], "model": model, "dim": DIM, "codes": codes, "n": [len(photos[c]) for c in codes]}
+    info = {"v": hashlib.md5(data).hexdigest()[:10], "model": model, "size": (LIB / "model.onnx").stat().st_size, "dim": DIM, "codes": codes, "n": [len(photos[c]) for c in codes]}
     for path, blob in ((BIN, data), (INFO, json.dumps(info, separators=(",", ":")).encode()),
                        (BOOK, json.dumps({"model": model, "files": files}, separators=(",", ":")).encode())):
         if not path.exists() or path.read_bytes() != blob:

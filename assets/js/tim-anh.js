@@ -13,12 +13,12 @@
   function url(p) { return new URL(p, document.baseURI).href; }
 
   // Tải file lớn có báo phần trăm; giữ lại trong máy (Cache Storage) để lần sau mở nhanh
-  function getBig(path, version, onPart) {
+  function getBig(path, version, onPart, size) { // size: cỡ file thật (máy chủ gửi bản nén nên content-length nhỏ hơn)
     var u = url(path) + "?v=" + version;
     function read(res) {
       if (!res.ok) throw new Error("HTTP " + res.status);
-      var total = +res.headers.get("content-length") || 0;
-      if (!res.body || !res.body.getReader || !total || res.headers.get("content-encoding")) return res.arrayBuffer();
+      var total = size || 0;
+      if (!res.body || !res.body.getReader || !total) return res.arrayBuffer();
       var rd = res.body.getReader(), got = 0, parts = [];
       return rd.read().then(function step(r) {
         if (r.done) {
@@ -61,7 +61,7 @@
       window.ort.env.wasm.wasmPaths = url(DIR);
       return Promise.all([
         getBig("data/tim-anh.bin", info.v, function () {}),
-        getBig(DIR + "model.onnx", info.model, function (x) { progress(x); }),
+        getBig(DIR + "model.onnx", info.model, function (x) { progress(x); }, info.size),
         getBig(DIR + "can-chinh.bin", info.model, function () {}),
       ]).then(function (b) {
         var rows = info.n.reduce(function (a, x) { return a + x; }, 0);
