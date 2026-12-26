@@ -1798,3 +1798,44 @@ button.sec__link svg { width: 16px; height: 16px; }
 .quick span small { margin-right: 4px; } /* "Từ1.500.000₫" dính liền ở hộp thêm nhanh */
 .req__msgbox:not(.is-open) .req__msg { max-height: 9.4em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
 .req__more { display: inline-block; margin: 6px 0 4px; padding: 6px 0; font-size: 14px; }
+
+/* ===== Tìm mẫu bằng hình ảnh (26/12): nút máy ảnh trong ô tìm kiếm + hộp chọn ảnh ===== */
+.search input { padding-right: 126px; }
+.search__cam { position: absolute; right: 74px; width: 40px; height: 40px; border: 0; border-radius: 999px; background: none; color: var(--ink); display: grid; place-items: center; }
+.search__cam svg { width: 22px; height: 22px; }
+.search__cam:hover { color: var(--c-cobalt); background: var(--cobalt-50); }
+.ta-drop { display: grid; justify-items: center; gap: 6px; padding: 34px 18px; border: 1.5px dashed var(--muted); border-radius: var(--r); background: var(--mist); text-align: center; cursor: pointer; }
+.ta-drop:hover, .ta-drop:focus-within { border-color: var(--c-cobalt); background: var(--cobalt-50); }
+.ta-drop svg { width: 38px; height: 38px; color: var(--c-cobalt); }
+.ta-drop span { font-size: 14px; color: var(--muted); max-width: 40ch; text-wrap: balance; }
+.ta-drop[hidden], .ta-work[hidden] { display: none; }
+.ta-stage { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; overflow: hidden; border-radius: var(--r); background: var(--mist); line-height: 0; user-select: none; -webkit-user-select: none; }
+.ta-stage img { max-width: 100%; max-height: 38vh; -webkit-touch-callout: none; }
+.ta-box { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--c-cobalt), 0 0 0 999px rgba(21, 17, 43, .5); cursor: move; touch-action: none; }
+.ta-box i { position: absolute; width: 36px; height: 36px; }
+.ta-box i::after { content: ""; position: absolute; width: 16px; height: 16px; border: 4px solid var(--c-cobalt); background: #fff; border-radius: 4px; }
+.ta-box i[data-h="nw"] { left: -2px; top: -2px; cursor: nwse-resize; } .ta-box i[data-h="nw"]::after { left: 0; top: 0; }
+.ta-box i[data-h="ne"] { right: -2px; top: -2px; cursor: nesw-resize; } .ta-box i[data-h="ne"]::after { right: 0; top: 0; }
+.ta-box i[data-h="sw"] { left: -2px; bottom: -2px; cursor: nesw-resize; } .ta-box i[data-h="sw"]::after { left: 0; bottom: 0; }
+.ta-box i[data-h="se"] { right: -2px; bottom: -2px; cursor: nwse-resize; } .ta-box i[data-h="se"]::after { right: 0; bottom: 0; }
+.ta-tip, .ta-more { font-size: 14px; color: var(--muted); margin: 10px 0; text-align: center; }
+.ta-act { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.ta-status { margin: 16px 0 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ta-status:empty { display: none; }
+.ta-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
+@media (min-width: 620px) { .ta-list { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ta-item { display: flex; flex-direction: column; align-items: flex-start; font-size: 13.5px; line-height: 1.4; min-width: 0; }
+.ta-item a { display: block; width: 100%; }
+.ta-item__img { position: relative; display: block; aspect-ratio: 1; border-radius: var(--r); overflow: hidden; margin-bottom: 6px; }
+.ta-item__name { font-weight: 600; overflow-wrap: anywhere; }
+.ta-item a:hover .ta-item__name { color: var(--c-cobalt); }
+.ta-item__code { border: 0; background: none; padding: 5px 0; color: var(--c-cobalt); text-decoration: underline; text-underline-offset: 3px; font-variant-numeric: tabular-nums; }
+.ta-item__size { color: var(--muted); font-size: 13px; }
+.ta-item__price { font-weight: 700; margin-top: 2px; }
+.ta-item__price small { font-weight: 500; color: var(--muted); margin-right: 3px; }
+@media (min-width: 1180px) { /* đầu trang một hàng: nhường chỗ cho chữ trong ô tìm */
+  .search__icon { display: none; }
+  .search input { padding: 0 100px 0 16px; }
+  .search__go { padding: 0 13px; }
+  .search__cam { right: 60px; width: 36px; height: 36px; }
+}

@@ -35,6 +35,7 @@ from urllib.parse import quote
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import image_manifest  # noqa: E402
 import chuan_hoa_anh  # noqa: E402
+import tim_anh  # noqa: E402
 
 try:
     from PIL import Image
@@ -703,6 +704,7 @@ def main():
     feed = write_feed(base, in_stock, manifest, share_imgs)
     locs = filter_pages(base, in_stock, share_imgs, share_dims, tpl_shop)
     print(f"Trang chia sẻ sp/: {len(keep_html)} mẫu còn hàng ({with_photo} có ảnh thật, còn lại dùng logo), sp/loc/: {locs} link lọc; sitemap.xml: {n} link; merchant-feed.xml: {feed} mẫu")
+    tim_anh.run()  # nút "Tìm bằng hình ảnh": thêm mẫu / ảnh mới
 
 
 if __name__ == "__main__":

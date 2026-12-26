@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Tạo "dấu vân tay" của ảnh sản phẩm cho nút "Tìm bằng hình ảnh" (assets/js/tim-anh.js).
+
+Tự chạy cuối scripts/static_pages.py; chỉ làm ảnh mới hoặc vừa thay, ảnh cũ giữ nguyên.
+Cần: python -m pip install numpy onnxruntime pillow. Thiếu thì bỏ qua: tìm bằng ảnh vẫn
+chạy với danh sách cũ, chỉ chưa biết mẫu mới.
+
+Ghi: data/tim-anh.bin (mỗi ảnh 256 số), data/tim-anh.json (mã + số ảnh từng mã, cho web),
+scripts/tim-anh-so.json (sổ ảnh đã làm). `--lam-lai`: làm lại toàn bộ (khoảng 3 phút).
+Cách chuẩn bị ảnh phải giống assets/js/tim-anh.js.
+"""
+import hashlib
+import json
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+IMG = ROOT / "images" / "products"
+LIB = ROOT / "assets" / "tim-anh"
+BIN, INFO, BOOK = ROOT / "data" / "tim-anh.bin", ROOT / "data" / "tim-anh.json", ROOT / "scripts" / "tim-anh-so.json"
+SIZE, RAW, DIM = 224, 768, 256
+SCALE = 400  # số thực (~0,06) → số nguyên -127…127
+_ses = None
+
+
+def read_js(path):
+    text = path.read_text(encoding="utf-8")
+    text = text[text.index("=") + 1:].strip().rstrip(";")
+    return json.loads(text)
+
+
+def digest(*paths):
+    h = hashlib.md5()
+    for p in paths:
+        h.update(p.read_bytes())
+    return h.hexdigest()[:10]
+
+
+def session():
+    global _ses
+    if _ses is None:
+        import numpy as np
+        import onnxruntime as ort
+        so = ort.SessionOptions()
+        so.intra_op_num_threads = 1
+        cal = np.fromfile(LIB / "can-chinh.bin", "<f4")
+        _ses = (ort.InferenceSession(str(LIB / "model.onnx"), so, providers=["CPUExecutionProvider"]),
+                cal[:RAW], cal[RAW:2 * RAW], cal[2 * RAW:].reshape(RAW, DIM))
+    return _ses
+
+
+def square(im):
+    from PIL import Image
+    w, h = im.size
+    k = max(w, h)
+    out = Image.new("RGB", (k, k), "white")
+    out.paste(im, ((k - w) // 2, (k - h) // 2))
+    return out.resize((SIZE, SIZE), Image.BICUBIC)
+
+
+def embed(im, customer=False):
+    """Ảnh PIL → 256 số. customer=True: ảnh khách gửi (dùng để thử trên máy)."""
+    import numpy as np
+    ses, mean_shop, mean_cust, mat = session()
+    x = (np.asarray(square(im.convert("RGB")), np.float32) / 255 - [.485, .456, .406]) / [.229, .224, .225]
+    o = ses.run(None, {ses.get_inputs()[0].name: x.transpose(2, 0, 1)[None].astype(np.float32)})[0][0]
+    a, b = o[0], o[1:].mean(0)
+    v = np.concatenate([a / np.linalg.norm(a), b / np.linalg.norm(b)]) / 2 ** .5
+    v = (v - (mean_cust if customer else mean_shop)) @ mat
+    return v / np.linalg.norm(v)
+
+
+def one(name):
+    """Dấu vân tay của một ảnh shop: cắt sát giày trên nền trắng rồi nhúng."""
+    import numpy as np
+    from PIL import Image
+    im = Image.open(IMG / name).convert("RGB")
+    box = im.convert("L").point(lambda v: 255 if v < 242 else 0).getbbox()
+    return np.clip(np.rint(embed(im.crop(box) if box else im) * SCALE), -127, 127).astype(np.int8)
+
+
+def run(redo=False):
+    try:
+        import numpy as np
+        import onnxruntime  # noqa: F401
+        from PIL import Image  # noqa: F401
+    except ImportError:
+        print("Tìm bằng hình ảnh: chưa cài numpy / onnxruntime nên mẫu mới chưa được thêm (python -m pip install numpy onnxruntime).")
+        return
+    photos = read_js(IMG / "danh-sach.js")
+    codes = [c for c in dict.fromkeys(p.get("code") or p["id"] for p in read_js(ROOT / "data" / "products.js")) if photos.get(c)]
+    model = digest(LIB / "model.onnx", LIB / "can-chinh.bin")
+    old = {}
+    if BOOK.exists() and BIN.exists() and not redo:
+        book = json.loads(BOOK.read_text(encoding="utf-8"))
+        rows = np.fromfile(BIN, np.int8)
+        if book["model"] == model and rows.size == len(book["files"]) * DIM:
+            old = {tuple(f): r for f, r in zip(book["files"], rows.reshape(-1, DIM))}
+    files = [(f, digest(IMG / f)) for c in codes for f in photos[c]]
+    todo = [f for f in files if f not in old]
+    if todo:
+        if len(todo) > 40:
+            from concurrent.futures import ProcessPoolExecutor
+            with ProcessPoolExecutor(os.cpu_count()) as ex:
+                new = list(ex.map(one, [f for f, _ in todo], chunksize=16))
+        else:
+            new = [one(f) for f, _ in todo]
+        old.update(zip(todo, new))
+    data = np.stack([old[f] for f in files]).tobytes()
+    info = {"v": hashlib.md5(data).hexdigest()[:10], "model": model, "dim": DIM, "codes": codes, "n": [len(photos[c]) for c in codes]}
+    for path, blob in ((BIN, data), (INFO, json.dumps(info, separators=(",", ":")).encode()),
+                       (BOOK, json.dumps({"model": model, "files": files}, separators=(",", ":")).encode())):
+        if not path.exists() or path.read_bytes() != blob:
+            path.write_bytes(blob)
+    print(f"Tìm bằng hình ảnh: {len(codes)} mẫu, {len(files)} ảnh ({len(todo)} ảnh mới làm).")
+
+
+if __name__ == "__main__":
+    run("--lam-lai" in sys.argv)

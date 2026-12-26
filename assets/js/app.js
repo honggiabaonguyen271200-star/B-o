@@ -928,6 +928,7 @@
         '<a class="logo" href="index.html" aria-label="' + esc(SHOP.name) + ' — Trang chủ"><span class="logo__img" role="img" aria-label="S&amp;LIFE Since 2021"></span></a>' +
         '<form class="search" action="shop.html" role="search" data-search>' + '<svg class="search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
         '<input type="search" name="q" value="' + esc(q) + '" placeholder="Tìm tên, mã hoặc biệt danh, VD: 204L, AF1" aria-label="Tìm giày theo tên, mã hoặc biệt danh" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-pop">' +
+        '<button type="button" class="search__cam" data-image-search aria-label="Tìm bằng hình ảnh" title="Tìm bằng hình ảnh">' + I.camera + "</button>" +
         '<button type="submit" class="search__go">Tìm</button><div class="search__pop" id="search-pop" role="listbox" aria-label="Gợi ý tìm kiếm" hidden></div></form>' +
         '<nav class="nav" aria-label="Menu chính">' +
         navLink("shop.html", "Hàng sẵn") +
@@ -2730,7 +2731,21 @@
   }
 
   // Dùng chung cho công cụ ảnh nội bộ (assets/js/anh.js, chỉ tải ở anh.html)
-  window.SLIFE = { "$": $, "$all": $all, BY_ID: BY_ID, IMG_EXT: IMG_EXT, MAX_SHOTS: MAX_SHOTS, PRODUCTS: PRODUCTS, copyText: copyText, esc: esc, findImage: findImage, fullName: fullName, imgBase: imgBase, media: media, norm: norm, productUrl: productUrl, shotsOf: shotsOf, toast: toast };
+  window.SLIFE = { "$": $, "$all": $all, BY_ID: BY_ID, IMG_EXT: IMG_EXT, MAX_SHOTS: MAX_SHOTS, PRODUCTS: PRODUCTS, copyText: copyText, esc: esc, findImage: findImage, fullName: fullName, imgBase: imgBase, media: media, norm: norm, productUrl: productUrl, shotsOf: shotsOf, toast: toast,
+    fromPrice: fromPrice, modal: modal, track: track, I: I };
+
+  // Nút máy ảnh ở ô tìm kiếm: tìm mẫu bằng hình ảnh (assets/js/tim-anh.js, chỉ tải khi bấm)
+  var imgSearch = null;
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest || !e.target.closest("[data-image-search]")) return;
+    if (window.SLIFE.openImageSearch) { window.SLIFE.openImageSearch(); return; }
+    if (imgSearch) return;
+    imgSearch = document.createElement("script");
+    imgSearch.src = "assets/js/tim-anh.js";
+    imgSearch.onload = function () { window.SLIFE.openImageSearch(); };
+    imgSearch.onerror = function () { imgSearch = null; toast("Chưa mở được, bạn kiểm tra mạng rồi thử lại"); };
+    document.head.appendChild(imgSearch);
+  });
 
   /* ---------- Hiệu ứng khi cuộn (chủ shop chọn): nền ba đốm màu shop trôi theo trang, khối nội dung hiện dần ----------
      Máy bật "giảm chuyển động" hoặc trình duyệt cũ: bỏ qua, nội dung hiện bình thường. */

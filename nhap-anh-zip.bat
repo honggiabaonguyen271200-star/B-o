@@ -11,6 +11,7 @@ if "%~1"=="" (
 )
 echo  Đang cài thư viện xử lý ảnh (chỉ lần đầu)...
 %PY% -m pip install -q pillow
+%PY% -m pip install -q numpy onnxruntime
 echo  Đang nhập ảnh từ file zip bạn vừa kéo thả...
 %PY% scripts\import_image_zip.py "%~1"
 echo.

@@ -11,6 +11,7 @@ if "%~1"=="" (
 )
 echo  Đang cài thư viện đọc Excel (chỉ lần đầu)...
 %PY% -m pip install -q openpyxl pillow
+%PY% -m pip install -q numpy onnxruntime
 echo  Đang cập nhật hàng từ file bạn vừa kéo thả...
 %PY% scripts\build_products.py "%~1"
 echo.
