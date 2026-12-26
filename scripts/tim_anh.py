@@ -12,7 +12,9 @@ Cách chuẩn bị ảnh phải giống assets/js/tim-anh.js.
 import hashlib
 import json
 import os
+import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -28,6 +30,42 @@ def read_js(path):
     text = path.read_text(encoding="utf-8")
     text = text[text.index("=") + 1:].strip().rstrip(";")
     return json.loads(text)
+
+
+COLORS = set("black white grey gray silver red blue green pink navy brown beige cream sail triple vintage core cloud off light dark leather next se".split())
+
+
+def families(products):
+    """Mã → tên dòng, để web xếp mẫu cùng dòng lên trước. Dùng dòng khai trong data/shop.js (LINES);
+    mẫu ngoài danh sách đó thì lấy phần đầu tên dùng chung cho nhiều mẫu ("New Balance 9060"). "" = không rõ dòng."""
+    import static_pages
+    lines, seen, words, out = static_pages.read_lines(), Counter(), {}, {}
+    shown = {}
+    for p in products:
+        name = re.sub("^" + re.escape(p["brand"]) + r"\s*", "", p["name"], flags=re.I)
+        shown[p.get("code") or p["id"]] = re.findall(r"[\w.+-]+", name)
+        w = [re.sub(r"^(\d{3,4})r$", r"\1", x) for x in re.findall(r"[\w.+-]+", name.lower())]
+        words[p.get("code") or p["id"]] = w
+        for k in (1, 2, 3):
+            if len(w) >= k:
+                seen[(p["brand"], p.get("cat"), tuple(w[:k]))] += 1
+    for p in products:
+        code, brand = p.get("code") or p["id"], p["brand"]
+        w, line = words[code], static_pages.line_of(p, lines)
+        many = lambda k, n: len(w) >= k and seen[(brand, None, tuple(w[:k]))] >= n
+        if p.get("cat") == "ao":
+            out[code] = "Quần áo" + ("" if brand == "Khác" else " " + brand)
+        elif line:
+            out[code] = line + " " + brand if line.startswith("Giày") else line if line.startswith(brand) else brand + " " + line
+        elif w and re.fullmatch(r"[a-z]{0,2}\d{3,4}(v\d)?", w[0]) and many(1, 3):  # New Balance: dòng là con số đầu tên
+            same = [x[0] for x in lines.get(brand, []) if re.sub(r"\D", "", x[0]) == w[0]]
+            out[code] = brand + " " + (same[0] if same else w[0])
+        else:
+            stop = next((i for i, x in enumerate(w) if i and x in COLORS), len(w))
+            k = next((k for k in (3, 2, 1) if k <= stop and many(k, 4)), 0)
+            out[code] = brand + " " + " ".join(shown[code][:k]) if k else ""
+    same = {}  # "Yeezy Boost" / "YEEZY BOOST" là một dòng: dùng cách viết gặp trước
+    return {c: same.setdefault(v.lower(), v) for c, v in out.items()}
 
 
 def digest(*paths):
@@ -46,7 +84,7 @@ def session():
         so.intra_op_num_threads = 1
         cal = np.fromfile(LIB / "can-chinh.bin", "<f4")
         _ses = (ort.InferenceSession(str(LIB / "model.onnx"), so, providers=["CPUExecutionProvider"]),
-                cal[:RAW], cal[RAW:2 * RAW], cal[2 * RAW:].reshape(RAW, DIM))
+                cal[:RAW], cal[RAW:2 * RAW], cal[2 * RAW:2 * RAW + RAW * DIM].reshape(RAW, DIM))
     return _ses
 
 
@@ -88,8 +126,10 @@ def run(redo=False):
     except ImportError:
         print("Tìm bằng hình ảnh: chưa cài numpy / onnxruntime nên mẫu mới chưa được thêm (python -m pip install numpy onnxruntime).")
         return
-    photos = read_js(IMG / "danh-sach.js")
-    codes = [c for c in dict.fromkeys(p.get("code") or p["id"] for p in read_js(ROOT / "data" / "products.js")) if photos.get(c)]
+    photos, products = read_js(IMG / "danh-sach.js"), read_js(ROOT / "data" / "products.js")
+    codes = [c for c in dict.fromkeys(p.get("code") or p["id"] for p in products) if photos.get(c)]
+    fam = families(products)
+    names = sorted({fam[c] for c in codes} - {""})
     model = digest(LIB / "model.onnx", LIB / "can-chinh.bin")
     old = {}
     if BOOK.exists() and BIN.exists() and not redo:
@@ -108,8 +148,9 @@ def run(redo=False):
             new = [one(f) for f, _ in todo]
         old.update(zip(todo, new))
     data = np.stack([old[f] for f in files]).tobytes()
-    info = {"v": hashlib.md5(data).hexdigest()[:10], "model": model, "size": (LIB / "model.onnx").stat().st_size, "dim": DIM, "codes": codes, "n": [len(photos[c]) for c in codes]}
-    for path, blob in ((BIN, data), (INFO, json.dumps(info, separators=(",", ":")).encode()),
+    info = {"v": hashlib.md5(data).hexdigest()[:10], "model": model, "size": (LIB / "model.onnx").stat().st_size, "dim": DIM, "codes": codes, "n": [len(photos[c]) for c in codes],
+            "lines": names, "line": [names.index(fam[c]) if fam[c] else -1 for c in codes]}
+    for path, blob in ((BIN, data), (INFO, json.dumps(info, ensure_ascii=False, separators=(",", ":")).encode()),
                        (BOOK, json.dumps({"model": model, "files": files}, separators=(",", ":")).encode())):
         if not path.exists() or path.read_bytes() != blob:
             path.write_bytes(blob)

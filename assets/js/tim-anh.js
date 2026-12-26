@@ -7,7 +7,7 @@
    Cách chuẩn bị ảnh ở đây (vuông, nền trắng, SIZE px) phải giống scripts/tim_anh.py. */
 (function () {
   "use strict";
-  var S = window.SLIFE, $ = S.$, esc = S.esc;
+  var S = window.SLIFE, $ = S.$, $all = S.$all, esc = S.esc;
   var DIR = "assets/tim-anh/", SIZE = 224, RAW = 768, SHOW = 24;
   var ready = null, progress = function () {};
   function url(p) { return new URL(p, document.baseURI).href; }
@@ -68,7 +68,7 @@
         if (b[0].byteLength !== rows * info.dim) throw new Error("index size");
         progress(1);
         return window.ort.InferenceSession.create(b[1], { executionProviders: ["wasm"] }).then(function (ses) {
-          return { ses: ses, vec: new Int8Array(b[0]), cal: new Float32Array(b[2]), dim: info.dim, codes: info.codes, n: info.n };
+          return { ses: ses, vec: new Int8Array(b[0]), cal: new Float32Array(b[2]), dim: info.dim, codes: info.codes, n: info.n, line: info.line, lines: info.lines };
         });
       });
     });
@@ -99,10 +99,14 @@
     for (var i = 0; i < n; i++) for (var ch = 0; ch < 3; ch++) out[ch * n + i] = (px[4 * i + ch] / 255 - mean[ch]) / std[ch];
     return new window.ort.Tensor("float32", out, [1, 3, SIZE, SIZE]);
   }
-  function embed(m, t) {
+  // Chạy máy nhận diện: 384 số cho cả ảnh, rồi 384 số cho từng ô trong lưới 16 × 16
+  function tokens(m, t) {
     var f = {}; f[m.ses.inputNames[0]] = t;
-    return m.ses.run(f).then(function (o) {
-      var h = RAW / 2, v = o[m.ses.outputNames[0]].data, cells = v.length / h, raw = new Float32Array(RAW), out = new Float32Array(m.dim), i, j;
+    return m.ses.run(f).then(function (o) { return o[m.ses.outputNames[0]].data; });
+  }
+  function embed(m, t) {
+    return tokens(m, t).then(function (v) {
+      var h = RAW / 2, cells = v.length / h, raw = new Float32Array(RAW), out = new Float32Array(m.dim), i, j;
       // nửa đầu: cả ảnh; nửa sau: trung bình các ô nhỏ — mỗi nửa đưa về cùng độ dài
       for (i = 0; i < h; i++) {
         raw[i] = v[i];
@@ -125,21 +129,114 @@
       return out;
     });
   }
-  function rank(m, qs) {
-    var best = {}, row = 0;
-    m.codes.forEach(function (c, i) {
-      for (var k = 0; k < m.n[i]; k++, row++) {
-        for (var q = 0; q < qs.length; q++) {
-          var s = 0, o = row * m.dim, v = qs[q];
-          for (var d = 0; d < m.dim; d++) s += v[d] * m.vec[o + d];
-          if (!(best[c] >= s)) best[c] = s;
-        }
+
+  /* ----- Tách từng đôi trong ảnh (ảnh ghép nhiều mẫu, ảnh chụp màn hình) -----
+     Mỗi ô nhỏ được chấm "có phải sản phẩm không" (385 số cuối của can-chinh.bin), ghép thành bản đồ rồi khoanh từng mảng. */
+  function starts(n, k) {
+    var c = n <= k * 1.05 ? 1 : Math.ceil((n - k * .15) / (k * .85)), out = [];
+    for (var i = 0; i < c; i++) out.push(c === 1 ? 0 : Math.round(i * (n - k) / (c - 1)));
+    return out;
+  }
+  function blobs(P, W, H, th, only) {
+    var seen = new Uint8Array(W * H), out = [];
+    function ok(i) { return P[i] > th && !seen[i] && (!only || only[i]); }
+    for (var s = 0; s < W * H; s++) if (ok(s)) {
+      var st = [s], pts = []; seen[s] = 1;
+      while (st.length) {
+        var c = st.pop(), x = c % W; pts.push(c);
+        [x > 0 ? c - 1 : -1, x < W - 1 ? c + 1 : -1, c - W, c + W].forEach(function (d) { if (d >= 0 && d < W * H && ok(d)) { seen[d] = 1; st.push(d); } });
       }
+      out.push(pts);
+    }
+    return out;
+  }
+  function detect(m, img) {
+    var IW = img.naturalWidth, IH = img.naturalHeight, s = Math.min(IW, IH), G = 32 / s;
+    if (Math.max(IW, IH) > s * 6) return Promise.resolve([]);
+    var W = Math.max(1, Math.round(IW * G)), H = Math.max(1, Math.round(IH * G)), sum = new Float32Array(W * H), cnt = new Float32Array(W * H);
+    var w = m.cal.subarray(2 * RAW + RAW * m.dim), h = RAW / 2;
+    function pass(k) {
+      var jobs = [];
+      starts(IH, k).forEach(function (y) { starts(IW, k).forEach(function (x) { jobs.push([x, y]); }); });
+      return jobs.reduce(function (p, j) {
+        return p.then(function () { return tokens(m, tensor(img, { x: j[0], y: j[1], w: k, h: k }, false)); }).then(function (v) {
+          var z = new Float32Array(256);
+          for (var c = 0; c < 256; c++) { var a = w[h]; for (var i = 0; i < h; i++) a += v[(c + 1) * h + i] * w[i]; z[c] = 1 / (1 + Math.exp(-a)); }
+          var x0 = Math.round(j[0] * G), y0 = Math.round(j[1] * G), n = Math.round(k * G);
+          for (var y = 0; y < n && y0 + y < H; y++) for (var x = 0; x < n && x0 + x < W; x++) { // phóng lưới 16 × 16 (nội suy)
+            var u = Math.min(15, Math.max(0, (x + .5) * 16 / n - .5)), q = Math.min(15, Math.max(0, (y + .5) * 16 / n - .5));
+            var ux = Math.floor(u), qy = Math.floor(q), u2 = Math.min(15, ux + 1), q2 = Math.min(15, qy + 1), fx = u - ux, fy = q - qy, at = (y0 + y) * W + x0 + x;
+            sum[at] += (z[qy * 16 + ux] * (1 - fx) + z[qy * 16 + u2] * fx) * (1 - fy) + (z[q2 * 16 + ux] * (1 - fx) + z[q2 * 16 + u2] * fx) * fy;
+            cnt[at]++;
+          }
+        });
+      }, Promise.resolve());
+    }
+    function boxes() {
+      var P = sum.map(function (v, i) { return cnt[i] ? v / cnt[i] : 0; }), all = [];
+      blobs(P, W, H, .5).forEach(function (c) { // hai đôi sát nhau: siết ngưỡng để tách
+        var only = new Uint8Array(W * H), parts = null; c.forEach(function (i) { only[i] = 1; });
+        [.7, .85, .93].forEach(function (th) {
+          if (parts) return;
+          var d = blobs(P, W, H, th, only).filter(function (x) { return x.length > .22 * c.length; });
+          if (d.length > 1) parts = d;
+        });
+        all = all.concat(parts || [c]);
+      });
+      var big = Math.max.apply(null, all.map(function (c) { return c.length; }).concat(0));
+      return all.filter(function (c) { return c.length >= Math.max(6, .25 * big); }).map(function (c) {
+        var x1 = W, y1 = H, x2 = 0, y2 = 0;
+        c.forEach(function (i) { var x = i % W, y = (i - x) / W; x1 = Math.min(x1, x); x2 = Math.max(x2, x + 1); y1 = Math.min(y1, y); y2 = Math.max(y2, y + 1); });
+        var px = .5 + (x2 - x1) * .03, py = .5 + (y2 - y1) * .05;
+        x1 = Math.max(0, x1 - px) / W; y1 = Math.max(0, y1 - py) / H; x2 = Math.min(W, x2 + px) / W; y2 = Math.min(H, y2 + py) / H;
+        return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+      });
+    }
+    return pass(s).then(function () {
+      var b = boxes();
+      // một đôi lớn giữa ảnh: đủ rõ; nhiều đôi hoặc đôi nhỏ: soi thêm lượt gần hơn
+      if (b.length === 1 && Math.max(b[0].w * IW, b[0].h * IH) > .45 * s) return b;
+      return pass(Math.floor(s * .6)).then(boxes);
+    }).then(function (b) { // xếp theo thứ tự đọc: trên xuống, trái sang
+      return b.sort(function (p, q) {
+        var same = Math.abs(p.y + p.h / 2 - q.y - q.h / 2) < Math.min(p.h, q.h) * .5;
+        return same ? p.x - q.x : p.y + p.h / 2 - q.y - q.h / 2;
+      }).slice(0, 24);
     });
-    var by = {};
+  }
+
+  // Xếp hạng: điểm giống của từng mẫu + điểm của cả dòng. main: cùng dòng với mẫu đứng đầu hoặc giống gần bằng; more: còn lại
+  function rank(m, qs) {
+    var row = 0, by = {}, lines = {}, list = [];
     S.PRODUCTS.forEach(function (p) { by[p.code || p.id] = p; });
-    return Object.keys(best).filter(function (c) { return by[c]; })
-      .sort(function (a, b) { return best[b] - best[a]; }).map(function (c) { return by[c]; });
+    m.codes.forEach(function (c, i) {
+      var best = -9;
+      for (var k = 0; k < m.n[i]; k++, row++) qs.forEach(function (v) {
+        var s = 0, o = row * m.dim;
+        for (var d = 0; d < m.dim; d++) s += v[d] * m.vec[o + d];
+        if (s > best) best = s;
+      });
+      if (!by[c]) return;
+      var l = m.line[i] < 0 ? "?" + i : m.line[i];
+      list.push({ p: by[c], s: best / 400, l: l }); // 400: SCALE trong scripts/tim_anh.py
+      (lines[l] = lines[l] || []).push(best / 400);
+    });
+    Object.keys(lines).forEach(function (l) {
+      var v = lines[l].sort(function (a, b) { return b - a; }).slice(0, 3), s = v.reduce(function (a, b) { return a + b; }, 0);
+      lines[l] = (s + (3 - v.length) * v[v.length - 1] * .6) / 3;
+    });
+    list.forEach(function (x) { x.t = x.s + .5 * lines[x.l]; });
+    list.sort(function (a, b) { return b.t - a.t; });
+    var top = list[0], max = Math.max.apply(null, list.map(function (x) { return x.s; })), main = [], near = [], more = [];
+    list.forEach(function (x) {
+      if (x.l === top.l && x.s > max * .35) main.push(x.p);
+      else if (x.s === max) near.unshift(x.p);
+      else (x.s >= max - .04 ? near : more).push(x.p);
+    });
+    // mẫu khác dòng mà giống nhất từng tấm ảnh: đứng thứ 2 (chỉ khi ảnh đủ rõ); các mẫu khác dòng còn lại xếp sau mẫu cùng dòng
+    if (max >= .45 && near.length && list.some(function (x) { return x.p === near[0] && x.s === max; })) main.splice(1, 0, near.shift());
+    more = near.concat(more);
+    return { main: main.slice(0, SHOW), more: more.slice(0, SHOW), line: typeof top.l === "number" ? m.lines[top.l] : "", best: max };
   }
 
   // Ảnh có viền một màu (ảnh nền trắng, ảnh chụp màn hình có dải đen) → khung ban đầu ôm sát phần có hình
@@ -174,12 +271,13 @@
       "<b>Chọn ảnh hoặc chụp ảnh</b><span>Ảnh chụp màn hình cũng được. Trên máy tính có thể kéo thả hoặc dán ảnh (Ctrl + V). Ảnh chỉ xử lý trên máy của bạn, không gửi đi đâu.</span></label>" +
       '<div class="ta-work" hidden><div class="ta-stage"><img alt="Ảnh bạn chọn" data-ta-img draggable="false">' +
       '<div class="ta-box" data-ta-box tabindex="0" role="group" aria-label="Khung chọn mẫu, kéo để di chuyển, kéo góc để đổi cỡ"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div>' +
-      '<p class="ta-tip">Kéo khung sát vào đôi giày hoặc món đồ cần tìm để kết quả đúng hơn.</p>' +
+      '<div data-ta-many hidden><p class="ta-many">Ảnh có nhiều mẫu. Chọn mẫu cần tìm:</p><div class="ta-pick" data-ta-pick></div></div><p class="ta-tip">Khung chưa đúng? Kéo khung sát vào một đôi rồi bấm “Tìm trong khung”.</p>' +
       '<div class="ta-act"><button type="button" class="btn btn--grad" data-ta-go>Tìm trong khung</button><button type="button" class="btn btn--ghost" data-ta-other>Ảnh khác</button></div></div>' +
       '<p class="ta-status" role="status" aria-live="polite" data-ta-status></p><ul class="ta-list" data-ta-list></ul>' +
-      '<p class="ta-more" data-ta-more hidden>Không thấy đúng mẫu? Kéo khung sát hơn rồi tìm lại, hoặc nhắn ảnh cho shop.</p></div>', "modal__box--wide");
+      '<div data-ta-more hidden><button type="button" class="btn btn--ghost ta-rest" data-ta-rest>Xem thêm mẫu dòng khác gần giống</button><ul class="ta-list" data-ta-list2 hidden></ul><p class="ta-more">Không thấy đúng mẫu thì có thể web chưa có mẫu đó. Bạn nhắn ảnh cho shop để hỏi thêm nhé.</p></div></div>', "modal__box--wide");
     var root = m.el, inp = $("[data-ta-file]", root), img = $("[data-ta-img]", root), boxEl = $("[data-ta-box]", root);
     var status = $("[data-ta-status]", root), list = $("[data-ta-list]", root), more = $("[data-ta-more]", root), drop = $(".ta-drop", root), work = $(".ta-work", root);
+    var many = $("[data-ta-many]", root), pick = $("[data-ta-pick]", root), list2 = $("[data-ta-list2]", root), rest = $("[data-ta-rest]", root), found = [];
     var box = { x: 0, y: 0, w: 1, h: 1 }, job = 0, src = null; // box: tỉ lệ 0–1 theo ảnh
     function say(t) { status.textContent = t; }
     function paint() {
@@ -193,32 +291,62 @@
       if (src) URL.revokeObjectURL(src);
       src = URL.createObjectURL(f);
       img.onload = function () {
-        drop.hidden = true; work.hidden = false; box = tight(img); paint(); search();
+        drop.hidden = true; work.hidden = false; box = tight(img); found = []; many.hidden = true; paint(); search(true);
       };
       img.onerror = function () { say("Trình duyệt không mở được ảnh này. Bạn chụp màn hình tấm ảnh rồi chọn ảnh chụp đó nhé."); };
       img.src = src;
     }
-    function search() {
-      var id = ++job, first = !ready;
-      list.innerHTML = ""; more.hidden = true;
-      say(first ? "Đang tải bộ nhận diện (chỉ lần đầu)…" : "Đang tìm…");
+    function wait() { return new Promise(function (ok) { setTimeout(ok, 30); }); } // nhường màn hình vẽ chữ trước khi tính
+    function choose(i) {
+      var f = found[i]; box = { x: f.x, y: f.y, w: f.w, h: f.h }; paint();
+      $all("button", pick).forEach(function (b, k) { b.setAttribute("aria-pressed", k === i ? "true" : "false"); });
+    }
+    function thumbs() {
+      pick.innerHTML = ""; many.hidden = found.length < 2;
+      if (found.length > 1) found.forEach(function (f, i) {
+        var b = document.createElement("button"), c = document.createElement("canvas"), g = c.getContext("2d");
+        var w = f.w * img.naturalWidth, h = f.h * img.naturalHeight, r = 176 / Math.max(w, h);
+        c.width = c.height = 176; g.fillStyle = "#fff"; g.fillRect(0, 0, 176, 176); g.imageSmoothingQuality = "high";
+        g.drawImage(img, f.x * img.naturalWidth, f.y * img.naturalHeight, w, h, (176 - w * r) / 2, (176 - h * r) / 2, w * r, h * r);
+        b.type = "button"; b.setAttribute("aria-label", "Mẫu " + (i + 1) + " trong ảnh"); b.appendChild(c);
+        b.addEventListener("click", function () { choose(i); search(); });
+        pick.appendChild(b);
+      });
+    }
+    // auto: ảnh vừa chọn, tự khoanh từng đôi trước; không auto: tìm đúng phần trong khung
+    function search(auto) {
+      var id = ++job, stop = {};
+      function live() { if (id !== job) throw stop; }
+      list.innerHTML = list2.innerHTML = ""; more.hidden = true;
+      say(!ready ? "Đang tải bộ nhận diện (chỉ lần đầu)…" : "Đang tìm…");
       progress = function (x) { if (id === job) say(x < 1 ? "Đang tải bộ nhận diện (chỉ lần đầu): " + Math.round(x * 100) + "%" : "Đang tìm…"); };
       load().then(function (eng) {
-        if (id !== job) return;
-        say("Đang tìm…");
-        var b = { x: box.x * img.naturalWidth, y: box.y * img.naturalHeight, w: box.w * img.naturalWidth, h: box.h * img.naturalHeight };
-        return new Promise(function (ok) { setTimeout(ok, 30); }).then(function () { return embed(eng, tensor(img, b, false)); }).then(function (a) {
-          return embed(eng, tensor(img, b, true)).then(function (c) {
-            if (id !== job) return;
-            var got = rank(eng, [a, c]).slice(0, SHOW);
-            list.innerHTML = got.map(card).join("");
-            say("Các mẫu giống nhất, xếp từ giống nhiều đến giống ít:");
-            more.hidden = false;
-            S.track("image_search", { top: got[0] && got[0].code });
-          });
+        live(); say(auto ? "Đang khoanh mẫu trong ảnh…" : "Đang tìm…");
+        return wait().then(function () { return auto ? detect(eng, img) : null; }).then(function (b) {
+          live();
+          if (b && b.length) {
+            found = b; thumbs();
+            var area = b.map(function (x) { return x.w * x.h; }), big = Math.max.apply(null, area);
+            choose(area.findIndex(function (x) { return x > big / 1.5; }));
+          }
+          say("Đang tìm…");
+          return wait();
+        }).then(function () {
+          var r = { x: box.x * img.naturalWidth, y: box.y * img.naturalHeight, w: box.w * img.naturalWidth, h: box.h * img.naturalHeight };
+          return embed(eng, tensor(img, r, false)).then(function (a) { return embed(eng, tensor(img, r, true)).then(function (c) { return [a, c]; }); });
+        }).then(function (qs) {
+          live();
+          var got = rank(eng, qs);
+          list.innerHTML = got.main.map(card).join(""); list2.innerHTML = got.more.map(card).join("");
+          list2.hidden = true; rest.hidden = false; more.hidden = false;
+          say(got.best < .4 ? "Ảnh chưa rõ hoặc web chưa có đúng mẫu này. Gần nhất" + (got.line ? " là dòng " + got.line : "") + ":" : got.line ? "Giống nhất là dòng " + got.line + ":" : "Các mẫu giống nhất:");
+          // điện thoại: cuộn tới hàng chọn mẫu + kết quả, khỏi phải kéo xuống tìm
+          var from = many.hidden ? status : many;
+          if (status.getBoundingClientRect().bottom > innerHeight * .75) from.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+          S.track("image_search", { top: got.main[0] && got.main[0].code });
         });
       }).catch(function (e) {
-        if (id !== job) return;
+        if (e === stop || id !== job) return;
         if (window.console) console.warn("tim-anh", e);
         say(/^file:/.test(location.protocol) ? "Tính năng này chạy trên web thật hoặc khi mở bằng xem-web.bat." : "Chưa tải được bộ nhận diện. Bạn kiểm tra mạng rồi bấm “Tìm trong khung” để thử lại.");
       });
@@ -227,7 +355,17 @@
     root.addEventListener("click", function (e) {
       var c = e.target.closest("[data-ta-copy]");
       if (c) S.copyText(c.dataset.taCopy).then(function () { S.toast("Đã chép mã " + c.dataset.taCopy); });
-      if (e.target.closest("[data-ta-go]")) search();
+      if (e.target.closest("[data-ta-go]")) {
+        // khung trùm nhiều đôi thì máy bị trộn hai mẫu: tìm đôi đầu tiên trong khung, các đôi khác bấm ở hàng ảnh nhỏ
+        var inside = found.map(function (f, i) { return i; }).filter(function (i) {
+          var cx = found[i].x + found[i].w / 2, cy = found[i].y + found[i].h / 2;
+          return cx > box.x && cx < box.x + box.w && cy > box.y && cy < box.y + box.h;
+        });
+        if (inside.length > 1) choose(inside[0]);
+        else $all("button", pick).forEach(function (b, k) { b.setAttribute("aria-pressed", k === inside[0] ? "true" : "false"); });
+        search();
+      }
+      if (e.target.closest("[data-ta-rest]")) { list2.hidden = false; rest.hidden = true; }
       if (e.target.closest("[data-ta-other]")) inp.click();
       if (e.target.closest(".ta-item a")) m.close();
     });
