@@ -1952,3 +1952,14 @@ button.sec__link svg { width: 16px; height: 16px; }
 .ltiles--page { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 18px 12px; }
 @media (min-width: 960px) { .ltiles--page { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } .ltile { font-size: 14.5px; } }
 .buybar:not(.is-show) { transform: translateY(140%); } /* nút Menu nhô lên khỏi thanh: đẩy thấp hơn để không ló ra khi ẩn */
+/* Safari (iPhone) thu hình SVG không ghi kích thước trong nút flex về 0: mọi dấu X, nút quay lại từng bị mất hình (27/12). Nút mới có hình phải có cỡ. */
+.icon-btn > svg, .x-btn > svg { flex: none; width: 24px; height: 24px; }
+.x-btn { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 42px; padding: 0 15px 0 10px; border: 0; border-radius: 999px; background: var(--mist); color: var(--ink); font-weight: 600; font-size: 14.5px; }
+.x-btn > svg { width: 22px; height: 22px; }
+.mn-foot { display: none; }
+@media (max-width: 959px) {
+  .mn-foot { position: relative; flex: none; display: grid; justify-content: center; height: calc(60px + env(safe-area-inset-bottom)); padding-bottom: calc(7px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
+  .mn-foot .tab { min-width: 90px; }
+  .mn-foot .tab--menu i { background: var(--ink); }
+  #menu .drawer__body { padding-bottom: 40px; }
+}

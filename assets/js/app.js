@@ -957,7 +957,7 @@
             '<div class="mn-lines"' + (open ? "" : " hidden") + ' data-brand="' + esc(b.name) + '">' + (open ? menuLines(b.name) : "") + "</div>"
           : '<a class="mn-brand" href="' + brandUrl(b.name) + '">' + inner + "</a>";
       }).join("") + "</div>" +
-      (small.length ? '<div class="mn-chips mn-chips--brands">' + small.map(function (b) { return '<a href="' + brandUrl(b.name) + '">' + esc(b.name) + "</a>"; }).join("") + "</div>" : "") +
+      (small.length ? '<div class="mn-chips mn-chips--brands">' + small.filter(function (b) { return b.name !== "Khác"; }).map(function (b) { return '<a href="' + brandUrl(b.name) + '">' + esc(b.name) + "</a>"; }).join("") + "</div>" : "") +
       '<h2 class="mn-h">Tầm giá</h2>' + chips(needs.filter(isPrice)) +
       '<h2 class="mn-h">Dành cho</h2>' + chips(needs.filter(function (x) { return !isPrice(x); })) +
       '<h2 class="mn-h">Cần giúp?</h2><div class="m-links">' +
@@ -1085,13 +1085,15 @@
         // Ngăn kéo menu điện thoại
         '<div class="drawer" id="menu" aria-hidden="true"><div class="drawer__backdrop" data-menu-close></div>' +
         '<div class="drawer__panel" role="dialog" aria-modal="true" aria-label="Menu">' +
-        '<div class="drawer__head"><b>Gian hàng S&amp;LIFE</b><button type="button" class="icon-btn" data-menu-close aria-label="Đóng menu">' + I.close + "</button></div>" +
-        '<div class="drawer__body" data-menu-body></div></div></div>' + // nội dung dựng khi mở lần đầu (menuHtml): không tải ảnh menu khi chưa cần
+        '<div class="drawer__head"><b>Gian hàng S&amp;LIFE</b><button type="button" class="x-btn" data-menu-close aria-label="Đóng menu">' + I.close + "<span>Đóng</span></button></div>" +
+        '<div class="drawer__body" data-menu-body></div>' +
+        // Điện thoại: nút Đóng nằm đúng chỗ nút Menu vừa bấm (27/12, chủ shop quay video: mở menu không thấy đường ra)
+        '<div class="mn-foot"><button type="button" class="tab tab--menu" data-menu-close aria-label="Đóng menu"><i>' + I.close + "</i><span>Đóng</span></button></div></div></div>" + // nội dung dựng khi mở lần đầu (menuHtml): không tải ảnh menu khi chưa cần
         (file === "anh.html" ? "" : tabbarHtml(/[?&]moi=1/.test(location.search) ? "shop.html?moi=1" : file)) +
         // Giỏ trượt
         '<div class="drawer drawer--right" id="mini" aria-hidden="true"><div class="drawer__backdrop" data-mini-close></div>' +
         '<div class="drawer__panel" role="dialog" aria-modal="true" aria-label="Giỏ hàng">' +
-        '<div class="drawer__head"><b>Giỏ hàng</b><button type="button" class="icon-btn" data-mini-close aria-label="Đóng giỏ hàng">' + I.close + "</button></div>" +
+        '<div class="drawer__head"><b>Giỏ hàng</b><button type="button" class="x-btn" data-mini-close aria-label="Đóng giỏ hàng">' + I.close + "<span>Đóng</span></button></div>" +
         '<div data-mini-body style="display:flex;flex-direction:column;flex:1;min-height:0"></div></div></div>';
     }
 
@@ -1153,6 +1155,16 @@
       $all("[data-menu-open]").forEach(function (b) { b.setAttribute("aria-expanded", open); });
       if (open) track("menu_open", { source: source || "" });
     }
+    // Vuốt ngang sang trái để đóng menu (trừ lúc đang vuốt hàng size)
+    (function () {
+      var x = null, y = null;
+      menu && menu.addEventListener("touchstart", function (e) { var ok = e.touches.length === 1 && !e.target.closest(".mn-sizes"); x = ok ? e.touches[0].clientX : null; y = ok ? e.touches[0].clientY : null; }, { passive: true });
+      menu && menu.addEventListener("touchend", function (e) {
+        if (x === null) return;
+        var dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y; x = null;
+        if (dx < -70 && Math.abs(dy) < 50) toggleMenu(false);
+      }, { passive: true });
+    })();
     // Đang gõ chữ trên điện thoại: ẩn thanh dưới để bàn phím không đẩy thanh lên che ô nhập
     document.addEventListener("focusin", function (e) { document.body.classList.toggle("is-typing", !!e.target.matches("input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), textarea, select")); });
     document.addEventListener("focusout", function () { document.body.classList.remove("is-typing"); });
