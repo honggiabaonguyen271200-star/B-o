@@ -3,6 +3,14 @@
 
 Cách dùng:
     python3 scripts/order.py [file.csv] [--thu]
+    python3 scripts/order.py --ty-gia <số> --phi <số> --nguong <số> --cong <số> --lai <số>   (đặt / đổi số tính giá)
+
+Giá bán tính theo bảng tính giá của chủ shop (dòng dịch vụ "THƯỜNG", ô "GIÁ BÁN KHÁCH"; chủ shop chốt 27/12):
+    vốn = giá tệ × tỷ giá + phí vận chuyển
+    bán = vốn + phần cộng khi vốn dưới ngưỡng; từ ngưỡng trở lên: vốn / (1 − phần trăm lãi); làm tròn lên 10.000đ.
+Năm con số (tỷ giá, phí, ngưỡng, phần cộng, phần trăm lãi) là số nội bộ của shop và đổi theo thời gian nên
+KHÔNG ghi trong repo (repo công khai): chép từ bảng tính giá, đưa vào một lần bằng các tham số ở trên, script
+nhớ lại ở data/order-gia.json (chỉ giữ trên máy). Thiếu số nào thì mẫu không có cột "Giá bán" ghi "Nhắn shop báo giá".
 
 Bảng (UTF-8, có dòng tiêu đề): Mã, Hãng, Tên, Giá tệ, Size và giá, Ngày tra, Ghi chú
     Size và giá: "36:569;36.5:589;37:569" (size EU : giá tệ). Để trống cũng được.
@@ -14,8 +22,10 @@ data/order.js chỉ có giá bán tiền Việt (nghìn đồng) hoặc không c
 Bỏ qua: dòng thiếu mã / hãng, mẫu web đang có sẵn (web hiện mẫu đó là hàng sẵn), dòng thiếu tên mà web
 chưa từng có mẫu đó (in ở mục "Chờ tên"). --thu: chỉ in báo cáo, không ghi file.
 """
+import argparse
 import csv
 import json
+import math
 import re
 import sys
 import unicodedata
@@ -25,15 +35,46 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "data" / "order-dewu.csv"
 OUT = ROOT / "data" / "order.js"
 PRODUCTS = ROOT / "data" / "products.js"
+GIA = ROOT / "data" / "order-gia.json"   # số tính giá của shop; không đưa lên GitHub
+KEYS = ("ty_gia", "phi", "nguong", "cong", "lai")   # đồng / tệ, đồng, đồng, đồng, phần trăm (0–1)
+RATE = {}       # số đang dùng (main() nạp)
 
 
 def gia_ban(te):
-    """Giá bán (nghìn đồng) từ giá tệ trên Dewu.
+    """Giá bán (nghìn đồng) từ giá tệ trên Dewu, theo bảng tính giá của chủ shop.
 
-    Chủ shop chưa đưa công thức (tỷ giá, phí ship, phần cộng thêm): trả None, web ghi "Nhắn shop báo giá".
-    Có công thức thì viết vào đây, làm tròn lên 10 nghìn như hàng sẵn.
+    Chưa đủ số tính giá (RATE): trả None, web ghi "Nhắn shop báo giá".
     """
-    return None
+    if not te or any(RATE.get(k) is None for k in KEYS):
+        return None
+    von = te * RATE["ty_gia"] + RATE["phi"]
+    ban = von + RATE["cong"] if von < RATE["nguong"] else von / (1 - RATE["lai"])
+    return int(math.ceil(round(ban / 1000.0, 3) / 10.0) * 10)
+
+
+def so(v):
+    """Số ghi kiểu Việt: bỏ dấu chấm / phẩy ngăn nghìn ('1.250.000' → 1250000), '12,5%' → 0.125."""
+    v = str(v).strip().replace(" ", "")
+    if v.endswith("%"):
+        return float(v[:-1].replace(",", ".")) / 100
+    if re.fullmatch(r"\d{1,3}([.,]\d{3})+", v):
+        v = re.sub(r"[.,]", "", v)
+    return float(v.replace(",", "."))
+
+
+def load_rate(given, save):
+    """Nạp số tính giá: từ file đã nhớ, rồi từ dòng lệnh (ghi nhớ lại vào data/order-gia.json)."""
+    if GIA.exists():
+        try:
+            RATE.update(json.loads(GIA.read_text(encoding="utf-8")))
+        except ValueError:
+            pass
+    new = {k: so(v) for k, v in given.items() if v}
+    if new.get("lai", 0) >= 1:
+        new["lai"] /= 100      # ghi số nguyên thì hiểu là phần trăm
+    RATE.update(new)
+    if new and save:
+        GIA.write_text(json.dumps({k: RATE[k] for k in KEYS if k in RATE}, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def slugify(text):
@@ -150,8 +191,18 @@ def write(items):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    src = Path(args[0]) if args else SRC
+    ap = argparse.ArgumentParser()
+    ap.add_argument("file", nargs="?")
+    ap.add_argument("--thu", action="store_true", help="chỉ in báo cáo, không ghi file")
+    ap.add_argument("--ty-gia", help="tỷ giá tính cho khách, đồng / tệ")
+    ap.add_argument("--phi", help="phí vận chuyển, bao bì một đôi, đồng")
+    ap.add_argument("--nguong", help="mức vốn (đồng) đổi cách cộng lãi")
+    ap.add_argument("--cong", help="phần cộng thêm (đồng) khi vốn dưới ngưỡng")
+    ap.add_argument("--lai", help="phần trăm lãi khi vốn từ ngưỡng trở lên")
+    args = ap.parse_args()
+    load_rate({"ty_gia": args.ty_gia, "phi": args.phi, "nguong": args.nguong, "cong": args.cong, "lai": args.lai},
+              not args.thu)
+    src = Path(args.file) if args.file else SRC
     if not src.exists():
         sys.exit(f"Chưa có bảng mẫu order: {src}\nChép từ app Dewu theo các cột ghi ở đầu file scripts/order.py.")
     with src.open(encoding="utf-8-sig", newline="") as f:
@@ -160,13 +211,17 @@ def main():
     priced = sum(1 for x in items if x.get("price"))
     print(f"Mẫu order lên web: {len(items)} (có giá: {priced}, ghi \"Nhắn shop báo giá\": {len(items) - priced})")
     if gia_ban(100) is None:
-        print("Chưa có công thức giá (gia_ban trong scripts/order.py): mẫu không có cột \"Giá bán\" sẽ không hiện giá.")
+        thieu = ", ".join("--" + k.replace("_", "-") for k in KEYS if RATE.get(k) is None)
+        print(f"Chưa đủ số tính giá (thiếu {thieu}): chép từ bảng tính giá của chủ shop rồi chạy lại. "
+              "Chưa có thì mẫu không có cột \"Giá bán\" sẽ không hiện giá.")
+    else:
+        print("Giá tính theo số trong data/order-gia.json (bảng tính giá của chủ shop).")
     for title, lines in (("Bỏ qua", skipped), ("Chờ tên (chưa lên web)", waiting)):
         if lines:
             print(f"\n{title}: {len(lines)}")
             for line in lines:
                 print("  - " + line)
-    if "--thu" in sys.argv:
+    if args.thu:
         print("\n--thu: không ghi file.")
         return
     write(items)

@@ -20,3 +20,5 @@ images/tai-ve/
 
 # Bảng mẫu order chép từ app Dewu (có giá gốc bằng tệ) — chỉ giữ trên máy; web dùng data/order.js do scripts/order.py tạo
 data/order-dewu.csv
+# Số tính giá bán mẫu order (tỷ giá, phí, phần lãi: số nội bộ của shop) — chỉ giữ trên máy
+data/order-gia.json
