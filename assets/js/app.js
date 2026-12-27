@@ -2920,6 +2920,40 @@
     });
   }
 
+  /* ---------- Tự nhận bản web mới (27/12) ----------
+     GitHub Pages cho máy giữ file cũ 10 phút, app trên iPhone lại không có nút tải lại: vừa sửa web xong, chủ shop mở app vẫn thấy bản cũ.
+     Mỗi lần mở trang / quay lại app: hỏi máy chủ ngày đăng bản mới nhất (HEAD, vài trăm byte). Có bản mới thì tải mới các file dùng chung,
+     file nào đổi thật thì tải lại trang một lần — chỉ khi khách chưa bắt đầu xem (chưa cuộn, chưa mở menu / hộp, không đang gõ). */
+  function freshCheck() {
+    if (!/^https?:$/.test(location.protocol) || !window.fetch) return;
+    function mem(store, k, v) { try { if (v === undefined) return store.getItem(k); store.setItem(k, v); } catch (e) { return null; } }
+    if (Date.now() - (+mem(sessionStorage, "slife_hoi") || 0) < 60000) return;
+    mem(sessionStorage, "slife_hoi", Date.now());
+    var t0 = Date.now(), here = location.href.split("#")[0];
+    var files = $all('script[src], link[rel="stylesheet"]').map(function (el) { return el.src || el.href; })
+      .filter(function (u) { return u.indexOf(location.origin + "/") === 0; });
+    var main = files.filter(function (u) { return /app\.js$/.test(u); })[0];
+    if (!main) return;
+    function tag(r) { return r && r.ok ? (r.headers.get("etag") || r.headers.get("last-modified") || "").replace(/^W\//, "") : ""; }
+    fetch(main, { method: "HEAD", cache: "no-store" }).then(function (r) {
+      var day = r.ok && r.headers.get("last-modified");
+      if (!day || day === mem(localStorage, "slife_ban")) return;
+      return Promise.all(files.concat(here).map(function (u) {
+        return fetch(u, { cache: "force-cache" }).then(function (old) {
+          return fetch(u, { cache: "no-cache" }).then(function (now) { return Promise.all([old.text(), now.text()]).then(function (x) { return now.ok && tag(old) !== tag(now) && x[0] !== x[1]; }); });
+        });
+      })).then(function (diff) {
+        mem(localStorage, "slife_ban", day);
+        var busy = window.scrollY > 300 || Date.now() - t0 > 8000 || document.body.style.overflow === "hidden" || $(".modal, .lightbox") ||
+          /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "") || /^(checkout|request)$/.test(document.body.dataset.page || "");
+        if (diff.some(Boolean) && !busy && mem(sessionStorage, "slife_tai") !== day) { mem(sessionStorage, "slife_tai", day); location.reload(); }
+      });
+    }).catch(function () {}); // mất mạng: bỏ qua, web chạy như thường
+  }
+  window.addEventListener("load", function () { setTimeout(freshCheck, 400); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) freshCheck(); });
+  window.addEventListener("pageshow", function (e) { if (e.persisted) freshCheck(); });
+
   /* ---------- Khởi động ---------- */
   document.addEventListener("DOMContentLoaded", function () {
     $all("[data-static]").forEach(function (el) { el.remove(); }); // nội dung dựng sẵn cho máy đọc không chạy JavaScript
