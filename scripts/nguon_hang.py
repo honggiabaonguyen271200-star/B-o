@@ -15,6 +15,9 @@ Trong thư mục có các file .xlsx tải từ Google Sheet của NCC, tên fil
                  **Bảng không ghi giá** (chủ shop dặn 14/12): size của mẫu web đang có lấy giá hiện tại của mẫu
                  (size gần nhất); mẫu từng có trên web lấy giá cũ; mẫu mới lấy giá đặt riêng trong data/gia-rieng.csv
                  (giá bán tham khảo Poizon do chủ shop gửi) — chưa có giá thì chưa lên web, liệt kê ở mục "Chờ giá"
+    ncc7*.xlsx   (thêm 27/12) khối cạnh nhau "tên / mã / Giá / HN / HCM / Đang về / Ghi chú"; số ở cột HN, HCM là còn, cột
+                 "Đang về" bỏ. Chỉ đọc trang đang hiện (trang ẩn là bản cũ); bỏ: khối không ghi mã, size không có giá / ghi "ib",
+                 size ghi ố / lỗi, mã Nike gắn nhầm vào mẫu adidas. Khối Jordan chép lại ở cuối các trang khác là bản cũ
 Link các bảng NCC không ghi trong kho mã (kho công khai): nằm trong lịch tự động kiểm hàng.
 
 Lấy giày và quần áo đang sẵn (bỏ hàng đang về, phụ kiện: tất, túi, mũ, Labubu…). Quần áo ghi "cat": "ao"
@@ -164,10 +167,12 @@ def code_of(text, only_code=False):
     return code
 
 
-def read_book(path):
+def read_book(path, visible_only=False):
     import openpyxl
     wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
     for ws in wb.worksheets:
+        if visible_only and ws.sheet_state != "visible":
+            continue
         if SKIP_TABS.search(ws.title):
             continue
         rows = [list(r) for r in ws.iter_rows(values_only=True)]
@@ -461,7 +466,90 @@ def parse_ncc6(path):
             yield item("ncc6", tab, name, code, sizes, None, "ao" if is_ao else None)
 
 
-PARSERS = {"ctv": parse_ctv, "hana": parse_hana, "trung": parse_trung, "thang": parse_thang, "ncc5": parse_ncc5, "ncc6": parse_ncc6}
+NCC7_NAMES = [(r"^AF1\b\s*(Shadow|Fontanka)?\s*-?\s*", r"Nike Air Force 1 \1 "), (r"^Super Star\b", "Adidas Superstar"),
+              (r"^Super Court\b", "Adidas Supercourt"), (r"^(Evo SL|Samba|Stan Smith|Ultra Boost|Adilet)", r"Adidas \1"),
+              (r"^(Blazer|Legacy|Dunk)", r"Nike \1")]
+
+
+def ncc7_code(cell):
+    """'DD8959-100 (W)' / 'CT2302 100 (M)' / '553558605' / 'IX50041-21' (gạch sai chỗ) / 'bq6472 110' → mã chuẩn; không có mã → ''."""
+    s = re.sub(r"\s+", " ", txt(cell).upper())
+    s = re.sub(r"\b([A-Z]{2}\d{4})(\d)-(\d{2})\b", r"\1-\2\3", s)
+    s = re.sub(r"\b(\d{6})[ -]?(\d{3})\b", r"\1-\2", s)
+    m = re.search(r"\b([A-Z]{2}\d{4})[ -](\d{3})\b|\b\d{6}-\d{3}\b|\b[A-Z]{1,2}\d{4,5}\b", s)
+    return m.group(0).replace(" ", "-") if m else ""
+
+
+def ncc7_qty(v):
+    return bool(re.fullmatch(r"[1-9]\d*", txt(v)))
+
+
+def parse_ncc7(path):
+    book = list(read_book(path, visible_only=True))
+    titles = {txt(rows[0][0]) for _, rows in book if rows and rows[0] and txt(rows[0][0])}
+    for tab, rows in book:
+        # khối của trang khác chép lại ở cuối trang (số cũ hơn): dừng ở dòng tiêu đề của trang đó
+        end = next((i for i, r in enumerate(rows) if i and r and txt(r[0]) in titles), len(rows))
+        rows = rows[:end]
+        flat = next((r for r in rows[:2] if "Mã giày" in [txt(c) for c in r]), None)
+        if flat:  # trang Jordan Mid / High: mỗi dòng một mẫu, cột size ghi số đôi
+            ci = [txt(c) for c in flat].index("Mã giày")
+            size_row = rows[rows.index(flat) + 1]
+            cols = {n: size_label(c) for n, c in enumerate(size_row) if n > ci + 1 and re.fullmatch(r"\d{2}([.,]5)?", txt(c))}
+            last = max(cols, default=0)
+            if last and txt(size_row[last]) and last - 1 in cols and size_sort(cols[last])[1] < size_sort(cols[last - 1])[1]:
+                cols.pop(last)  # cột "Tổng"
+            kind = name = ""
+            for r in rows[rows.index(flat) + 2:]:
+                get = lambda k: txt(r[k]) if 0 <= k < len(r) else ""  # noqa: E731
+                if get(ci - 2):
+                    kind, name = (get(ci - 3) if ci >= 3 else ""), get(ci - 2)
+                price = price_k(r[ci + 1]) if ci + 1 < len(r) else None
+                on = {s: price for n, s in cols.items() if n < len(r) and ncc7_qty(r[n])}
+                if not on:
+                    continue
+                raw = f"Air Jordan 1 {kind.capitalize()} {name}" if kind else name
+                yield item("ncc7", tab, re.sub(r"\s+", " ", raw), ncc7_code(get(ci)), on if price else {})
+            continue
+        for hi, head in enumerate(rows):
+            for j, c in enumerate(head):
+                if txt(c).lower() != "giá" or j < 1:
+                    continue
+                heads = {n: txt(head[n]).upper() for n in range(j + 1, min(j + 6, len(head)))}
+                stock = [n for n, h in heads.items() if h in ("HN", "HCM")]
+                note_col = next((n for n, h in heads.items() if h == "GHI CHÚ"), None)
+                name, tag = txt(head[j - 2]) if j > 1 else "", txt(head[j - 1])
+                up = hi
+                while not name and up and j > 1 and hi - up < 14:  # khối Women / GS nằm dưới khối Men cùng mẫu
+                    up -= 1
+                    name = txt(rows[up][j - 2]) if j - 2 < len(rows[up]) else ""
+                code, by_code = ncc7_code(tag), {}
+                for r in rows[hi + 1:]:
+                    if j < len(r) and txt(r[j]).lower() == "giá":
+                        break
+                    get = lambda k: r[k] if k is not None and k < len(r) else None  # noqa: E731
+                    if not any(ncc7_qty(get(n)) for n in stock) or not re.fullmatch(r"\d{2}([.,]5)?", txt(get(j - 1))):
+                        continue
+                    note, p = txt(get(note_col)), price_k(get(j))
+                    if not p or re.search(r"(?i)(?<!\w)ố(?!\w)|flaw|lỗi", note):
+                        continue
+                    s = size_label(get(j - 1))
+                    if s:  # dép ghi size UK (4, 5…) và không có mã: bỏ
+                        by_code.setdefault(code or ncc7_code(note), {})[s] = p
+                full = name
+                for pat, new in NCC7_NAMES:
+                    full = re.sub(pat, new, full, flags=re.I)
+                if re.search(r"(?i)jordan", tab) and not re.search(r"(?i)dunk|all white", name):
+                    full = "Air Jordan 1 Low " + full
+                full = re.sub(r"\s+", " ", re.sub(r"\s+-\s+|tem vàng", " ", full)).strip()
+                sex = re.search(r"\((W|GS)\)|^(Women|GS)$", tag)
+                for code2, sizes in by_code.items():
+                    if re.search(r"(?i)adidas|adilet", full) and re.search(r"-\d{3}$", code2):
+                        full, code2 = full + f" (mã ghi nhầm {code2})", ""
+                    yield item("ncc7", tab, full, code2, sizes) | {"gender_raw": full + (" (GS)" if sex and "GS" in sex.group(0) else " (W)" if sex else "")}
+
+
+PARSERS = {"ncc7": parse_ncc7, "ctv": parse_ctv, "hana": parse_hana, "trung": parse_trung, "thang": parse_thang, "ncc5": parse_ncc5, "ncc6": parse_ncc6}
 PRICES = Path(__file__).resolve().parent.parent / "data" / "gia-rieng.csv"  # giá bán đặt riêng theo mã (nghìn đồng)
 
 
@@ -605,7 +693,7 @@ def merge(items, old):
                 break
         name = prev["name"] if prev else ""
         if not name:
-            for pref in ("ncc5", "trung", "thang", "hana", "ctv", "ncc6"):
+            for pref in ("ncc5", "trung", "thang", "hana", "ctv", "ncc6", "ncc7"):
                 cand = [clean_name(r, code) for s, r in rec["names"] if s == pref]
                 cand = [c for c in cand if len(c) > 3]
                 if cand:
