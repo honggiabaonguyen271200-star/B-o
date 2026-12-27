@@ -232,13 +232,31 @@
     for (var i = 0; i < list.length; i++) if (list[i][1].test(p.name)) return list[i][0];
     return OTHER_LINE;
   }
-  var PRODUCTS = RAW.map(function (p) {
+  // Mẫu order (data/order.js, tạo bằng scripts/order.py từ bảng chủ shop chép ở app Dewu): mẫu web không có sẵn nhưng shop
+  // nhận đặt về. Không có size để thêm giỏ: khách xem mẫu rồi hỏi qua Facebook. od = { price, sizes, date }; giá là giá tham
+  // khảo (có thể không có → "Nhắn shop báo giá"). Mẫu đang có sẵn thì vẫn là hàng sẵn, bỏ qua dòng order.
+  var OD = {};
+  (window.ORDER || []).forEach(function (o, i) { if (o.code) OD[compact(o.code)] = Object.assign({ at: i }, o); });
+  var RAW_CODES = {};
+  RAW.forEach(function (p) { if (p.code) RAW_CODES[compact(p.code)] = 1; });
+  var ORDER_ONLY = Object.keys(OD).filter(function (k) { return !RAW_CODES[k]; }).map(function (k) {
+    var o = OD[k];
+    return { id: o.id || slug(o.code), code: o.code, name: o.name, brand: o.brand, gender: o.gender || "unisex", sizes: [], order: 1e6 + o.at };
+  });
+  var PRODUCTS = RAW.concat(ORDER_ONLY).map(function (p) {
     var sizes = (p.sizes || []).slice().sort(function (a, b) { return sizeNum(a.s) - sizeNum(b.s); });
-    var prices = sizes.map(function (s) { return s.p || p.price; }).filter(Boolean);
+    var od = !sizes.length && p.code && OD[compact(p.code)] || null;
+    if (od) {
+      od = { price: od.price || null, date: od.date || "", sizes: (od.sizes || []).slice().sort(function (a, b) { return sizeNum(a.s) - sizeNum(b.s); }) };
+      p = Object.assign({}, p, { price: od.price }); // giá cũ lúc còn hàng không dùng cho hàng order
+    }
+    var prices = (od ? od.sizes : sizes).map(function (s) { return s.p || p.price; }).filter(Boolean);
     var n = norm(p.name);
     return Object.assign({}, p, {
       sizes: sizes,
       inStock: sizes.length > 0,
+      od: od,
+      isOrder: !!od,
       minPrice: prices.length ? Math.min.apply(null, prices) : p.price,
       maxPrice: prices.length ? Math.max.apply(null, prices) : p.price,
       line: lineOf(p),
@@ -258,6 +276,13 @@
   var ALL_STOCK = PRODUCTS.filter(function (p) { return p.inStock; });
   var IN_STOCK = ALL_STOCK.filter(function (p) { return !isAo(p); });
   var CLOTHES = ALL_STOCK.filter(isAo);
+  // Mẫu shop nhận order (không có sẵn): trang riêng shop.html?loai=order, nhãn "Order" trên thẻ; tìm kiếm cũng ra
+  var ORDER_LIST = PRODUCTS.filter(function (p) { return p.isOrder; });
+  var ORDER_URL = "shop.html?loai=order";
+  var ORDER_DAYS = SHOP.orderDays || "7–10";
+  // Size để lọc / hiện: hàng sẵn là size đang còn, hàng order là size chép được lúc tra giá
+  function sizesOf(p) { return p.isOrder ? p.od.sizes : p.sizes; }
+  function orderPrice(p) { return p.minPrice ? (p.maxPrice > p.minPrice ? "<small>Từ</small>" : "") + money(p.minPrice) : ""; }
   // Hàng mới về: mẫu lên web trong NEW_DAYS ngày qua (ngày ghi trong data/ngay-ve.json khi cập nhật bảng hàng)
   var NEW_DAYS = 14;
   function isNew(p) {
@@ -329,7 +354,7 @@
   }
   function searchProducts(q) {
     var m = matcher(q), cq = compact(q);
-    return ALL_STOCK.filter(m).sort(function (a, b) {
+    return ALL_STOCK.concat(ORDER_LIST).filter(m).sort(function (a, b) {
       var ca = a.code && compact(a.code).indexOf(cq) === 0 ? 1 : 0, cb = b.code && compact(b.code).indexOf(cq) === 0 ? 1 : 0;
       return (b.inStock - a.inStock) || (cb - ca) || rank(a, b);
     });
@@ -636,6 +661,15 @@
   var fbContext = null; // trang sản phẩm gán hàm soạn tin nhắn cho mẫu đang xem
   var fbPending = "";   // tin nhắn vừa chép, để chép lại trong hộp chọn trình duyệt
   function consultMsg(p, size) {
+    if (p.isOrder) {
+      var sp = size && p.od.sizes.filter(function (x) { return x.s === size; })[0];
+      var ref = (sp && sp.p) || (size ? p.price : 0) || p.minPrice;
+      return "Chào shop, mình muốn hỏi order " + (isAo(p) ? "mẫu" : "đôi") + " này:\n" + fullName(p) + "\n" +
+        "Mã: " + (p.code || p.name) + " / Size: " + (size || "…") + "\n" +
+        (ref ? "Giá tham khảo trên web: " + (!size && p.maxPrice > p.minPrice ? "từ " : "") + money(ref) + "\n" : "") +
+        (isAo(p) ? "Mình cao … cm, nặng … kg\n" : "Chân mình dài: … cm\n") +
+        "Link: " + shareUrl(p);
+    }
     return "Chào shop, mình cần tư vấn " + (isAo(p) ? "mẫu" : "đôi") + " này:\n" + fullName(p) + "\n" +
       "Mã: " + (p.code || p.name) + " / Size: " + (size || "…") + "\n" +
       (p.inStock ? "Giá: " + (size ? money(itemPrice(p, size)) : (p.maxPrice > p.minPrice ? "từ " : "") + money(p.minPrice)) + "\n" : "") +
@@ -790,6 +824,7 @@
     var tags = [];
     if (isNew(p)) tags.push(pill("new", "Mới về", 1));
     if (p.inStock && p.sizes.length === 1) tags.push(pill("info", "Còn 1 size", 1));
+    if (p.isOrder) tags.push(pill("order", "Order", 1));
     if (p.sale) tags.push(pill("out", "Xả kho", 1));
     if (p.gender === "nu") tags.push(pill("g", "Code nữ", 1));
     if (p.gender === "gs" || p.gender === "kid") tags.push(pill("g", GENDER_LABEL[p.gender], 1));
@@ -797,7 +832,7 @@
     var url = productUrl(p, one);
     var sizes = p.sizes.map(function (s) { return s.s; });
     return (
-      '<article class="card' + (p.inStock ? "" : " is-out") + '">' +
+      '<article class="card' + (p.inStock ? "" : p.isOrder ? " is-order" : " is-out") + '">' +
       '<div class="card__img"><a class="card__imglink" href="' + url + '" tabindex="-1" aria-hidden="true">' + media(p, { alt: true }) + "</a>" +
       '<div class="card__badges">' + tags.join("") + "</div>" + wishBtn(p) +
       (p.inStock ? '<button type="button" class="card__quick" data-quick="' + esc(p.id) + '" aria-label="Thêm nhanh ' + esc(p.name) + ' vào giỏ">' + I.bagPlus + "<span>Thêm nhanh</span></button>" : "") +
@@ -805,8 +840,8 @@
       '<div class="card__body">' +
       '<h3 class="card__name"><a href="' + url + '">' + esc(p.name) + "</a></h3>" +
       (p.code ? '<div class="card__code">' + esc(p.code) + "</div>" : "") +
-      (p.inStock ? '<div class="card__sizes">Size ' + esc(sizes.join(" · ")) + "</div>" : "") +
-      (p.inStock
+      (p.inStock ? '<div class="card__sizes">Size ' + esc(sizes.join(" · ")) + "</div>" : p.isOrder ? '<div class="card__sizes">Về sau ' + esc(ORDER_DAYS) + " ngày</div>" : "") +
+      (p.isOrder ? '<div class="card__price' + (p.minPrice ? "" : " is-ask") + '">' + (orderPrice(p) || "Nhắn shop báo giá") + "</div>" : p.inStock
         ? '<div class="card__price">' + (one ? money(itemPrice(p, one)) + (p.maxPrice > p.minPrice ? '<small class="card__for">size ' + esc(one) + "</small>" : "") : fromPrice(p)) + "</div>"
         : '<div class="card__price is-out">Tạm hết size</div>') +
       "</div></article>"
@@ -946,6 +981,7 @@
       (NEW_LIST.length ? '<a class="mn-hero mn-hero--new" href="shop.html?moi=1"><b>Hàng mới về</b>' + thumb(newest) + "</a>" : "") +
       '<a class="mn-hero" href="shop.html"><b>Tất cả giày</b>' + thumb(any) + "</a>" +
       (ao ? '<a class="mn-hero" href="' + AO_URL + '"><b>Quần áo</b>' + thumb(ao) + "</a>" : "") + "</div>" +
+      (ORDER_LIST.length ? '<a class="mn-order" href="' + ORDER_URL + '"><span><b>Hàng order</b><small>Mẫu shop đặt về, sau khoảng ' + esc(ORDER_DAYS) + " ngày</small></span>" + I.arrow + "</a>" : "") +
       '<h2 class="mn-h">Bạn đi size mấy?</h2><div class="mn-sizes">' +
       sizes.map(function (s) { return '<a href="' + sizeUrl(s) + '" aria-label="Giày còn size ' + esc(s) + '">' + esc(s) + "</a>"; }).join("") + "</div>" +
       '<h2 class="mn-h">Chọn hãng</h2><div class="mn-brands">' +
@@ -1062,6 +1098,7 @@
         navLink("shop.html", "Hàng sẵn") +
         (CLOTHES.length ? navLink(AO_URL, "Quần áo") : "") +
         (NEW_LIST.length ? navLink("shop.html?moi=1", "Mới về") : "") +
+        (ORDER_LIST.length ? navLink(ORDER_URL, "Hàng order") : "") +
         '<div class="nav__item" data-mega-item><button type="button" class="nav__link" aria-expanded="false" aria-controls="mega-brands">Thương hiệu' + I.down + "</button>" +
         '<div class="mega" id="mega-brands"><div class="container mega__in">' +
         brands.map(function (b) {
@@ -1250,7 +1287,7 @@
       pop.innerHTML = res.length
         ? res.slice(0, 6).map(function (p, i) {
           return '<a class="sug" href="' + productUrl(p) + '" id="sg-' + i + '" role="option" data-sug><span class="sug__img">' + media(p) + "</span>" +
-            '<span><span class="sug__name">' + esc(p.name) + '</span><span class="sug__code">' + esc(p.code || p.brand) + (p.inStock ? "" : " · hết size") + "</span></span>" +
+            '<span><span class="sug__name">' + esc(p.name) + '</span><span class="sug__code">' + esc(p.code || p.brand) + (p.inStock ? "" : p.isOrder ? " · order" : " · hết size") + "</span></span>" +
             '<span class="sug__price">' + (p.inStock ? money(p.minPrice) : "") + "</span></a>";
         }).join("") + '<a class="sug-all" href="shop.html?q=' + encodeURIComponent(q) + '" id="sg-all" role="option" data-sug>Xem tất cả ' + res.length + " kết quả" + I.arrow.replace("<svg", '<svg width="18" height="18"') + "</a>"
         : '<div class="sug-empty">Chưa thấy mẫu “' + esc(q) + '”. Thử gõ mã in trên tem hộp, hoặc <a href="' + esc(SHOP.facebookChat) + '" target="_blank" rel="noopener" data-fb>nhắn Facebook</a> để shop tìm giúp.</div>';
@@ -1684,6 +1721,14 @@
         var after = $("[data-fresh]") || picks;
         after.parentNode.insertBefore(ao, after.nextSibling);
       }
+      // Hàng order: một dãy riêng, sau các khối hàng sẵn đầu trang
+      if (ORDER_LIST.length >= 4) {
+        var od = document.createElement("div");
+        od.setAttribute("data-order-rail", "");
+        od.innerHTML = rail("Mẫu shop nhận order", ORDER_LIST.slice().sort(rank).slice(0, 12), ORDER_URL, "Xem tất cả mẫu order", "Về sau khoảng " + ORDER_DAYS + " ngày, shop báo giá qua Facebook");
+        var prev = $("[data-ao]") || $("[data-fresh]") || picks;
+        prev.parentNode.insertBefore(od, prev.nextSibling);
+      }
     }
 
     var perksEl = $("[data-perks]");
@@ -1835,7 +1880,8 @@
     var wishMode = WISH && p.get("wish") === "1";
     var newMode = !wishMode && p.get("moi") === "1";
     var aoMode = !wishMode && !newMode && p.get("loai") === "quan-ao"; // trang Quần áo
-    if (aoMode) { brand = null; line = null; }
+    var orderMode = !wishMode && !newMode && p.get("loai") === "order"; // trang Hàng order (mẫu shop nhận đặt về)
+    if (aoMode || orderMode) { brand = null; line = null; }
 
     var state = {
       q: p.get("q") || "",
@@ -1851,19 +1897,25 @@
       page: Math.max(1, +p.get("page") || 1),
     };
 
-    var title = wishMode ? "Yêu thích" : newMode ? "Hàng mới về" : aoMode ? "Quần áo chính hãng" : line ? lineTitle(brand, line) : brand ? "Giày " + brand : state.q ? "Kết quả cho “" + state.q + "”" : "Giày chính hãng";
+    var title = wishMode ? "Yêu thích" : newMode ? "Hàng mới về" : aoMode ? "Quần áo chính hãng" : orderMode ? "Hàng order" : line ? lineTitle(brand, line) : brand ? "Giày " + brand : state.q ? "Kết quả cho “" + state.q + "”" : "Giày chính hãng";
     var titleEl = $("[data-title]");
     titleEl.innerHTML = brand && !line ? 'Giày <span class="grad-text">' + esc(brand) + "</span>" : esc(title);
     if (brand && !line) titleEl.insertAdjacentHTML("beforebegin", brandLogo(brand, "coll__brandlogo").replace(/role="img" aria-label="[^"]*"/, 'aria-hidden="true"'));
-    document.title = title + (brand || line ? " chính hãng, có sẵn" : "") + " — " + SHOP.name;
+    document.title = title + (brand || line ? " chính hãng, có sẵn" : orderMode ? " chính hãng" : "") + " — " + SHOP.name;
+    if (orderMode) {
+      titleEl.insertAdjacentHTML("afterend", '<p class="coll__sub">Mẫu shop đặt về theo yêu cầu, về sau khoảng ' + esc(ORDER_DAYS) + " ngày. Xem mẫu ở đây, rồi nhắn Facebook để shop báo giá, size đang có và mức cọc. " +
+        '<a class="link" href="policy.html#order">Quy định hàng order</a></p>');
+      setDesc("Giày chính hãng " + SHOP.name + " nhận order, về sau khoảng " + ORDER_DAYS + " ngày. Xem mẫu, rồi nhắn Facebook để shop báo giá và size.");
+    }
     if (brand || line) {
       var tops = lineList(brand).filter(function (l) { return l.name !== OTHER_LINE; }).slice(0, 4).map(function (l) { return l.name; });
       setDesc(title + " chính hãng, có sẵn size tại " + SHOP.name + (tops.length && !line ? ": " + tops.join(", ") : "") + ". Xem size còn, giá và hỏi size qua Facebook.");
     }
     if (aoMode) setDesc("Quần áo chính hãng có sẵn size tại " + SHOP.name + ": áo khoác, áo thun, polo, set tracksuit… Xem size còn, giá và hỏi size qua Facebook.");
     if (newMode) setDesc("Giày chính hãng mới lên web tại " + SHOP.name + " trong " + NEW_DAYS + " ngày qua. Xem size còn, giá và hỏi size qua Facebook.");
-    if (!wishMode && !state.q) setCanonical(aoMode ? AO_URL : newMode ? "shop.html?moi=1" : line ? lineUrl(brand, line) : brand ? brandUrl(brand) : "shop.html");
-    var trail = [["Trang chủ", "index.html"], ["Hàng sẵn", brand || line || state.q || wishMode || newMode || aoMode ? "shop.html" : ""]];
+    if (!wishMode && !state.q) setCanonical(aoMode ? AO_URL : orderMode ? ORDER_URL : newMode ? "shop.html?moi=1" : line ? lineUrl(brand, line) : brand ? brandUrl(brand) : "shop.html");
+    var trail = [["Trang chủ", "index.html"], ["Hàng sẵn", brand || line || state.q || wishMode || newMode || aoMode || orderMode ? "shop.html" : ""]];
+    if (orderMode) trail[1] = ["Hàng order", ""];
     if (newMode) trail.push(["Hàng mới về", ""]);
     if (aoMode) trail.push(["Quần áo", ""]);
     if (brand) trail.push(["Giày " + brand, line ? brandUrl(brand) : ""]);
@@ -1892,7 +1944,7 @@
     if (brand && lines.length > 1) {
       tilesEl.innerHTML = '<a class="chip' + (line ? "" : " is-active") + '" href="' + brandUrl(brand) + '">Tất cả</a>' +
         lines.map(function (l) { return '<a class="chip' + (l.name === line ? " is-active" : "") + '" href="' + lineUrl(brand, l.name) + '">' + esc(l.name) + "</a>"; }).join("");
-    } else if (!brand && !line && !wishMode && !newMode && !aoMode) {
+    } else if (!brand && !line && !wishMode && !newMode && !aoMode && !orderMode) {
       tilesEl.innerHTML = '<a class="chip is-active" href="shop.html">Tất cả</a>' +
         brands.map(function (b) { return '<a class="chip" href="' + brandUrl(b.name) + '">' + esc(b.name) + "</a>"; }).join("");
     } else {
@@ -1902,7 +1954,8 @@
     // Tập sản phẩm của trang
     var wishIds = wishes();
     // Trang chung / hãng / dòng: giày; Quần áo: quần áo; tìm kiếm, yêu thích, hàng mới về: cả hai
-    var base = aoMode ? CLOTHES : wishMode || newMode || (state.q && !brand) ? ALL_STOCK : IN_STOCK;
+    // Hàng order: chỉ ở trang riêng, trong tìm kiếm và yêu thích; các trang hàng sẵn không trộn mẫu order
+    var base = aoMode ? CLOTHES : orderMode ? ORDER_LIST : wishMode || (state.q && !brand) ? ALL_STOCK.concat(ORDER_LIST) : newMode ? ALL_STOCK : IN_STOCK;
     var pool = base.filter(function (x) {
       if (wishMode) return wishIds.indexOf(x.id) >= 0;
       if (newMode && !isNew(x)) return false;
@@ -1910,8 +1963,8 @@
     });
     var sizeSet = {}, colorCount = {}, brandCount = {}, prices = [];
     pool.forEach(function (x) {
-      x.sizes.forEach(function (s) { sizeSet[s.s] = 1; });
-      if (x.inStock) {
+      sizesOf(x).forEach(function (s) { sizeSet[s.s] = 1; });
+      if (x.inStock || x.isOrder) {
         x.colors.forEach(function (c) { colorCount[c] = (colorCount[c] || 0) + 1; });
         brandCount[x.brand] = (brandCount[x.brand] || 0) + 1;
         if (x.minPrice) prices.push(x.minPrice);
@@ -1986,6 +2039,7 @@
       if (wishMode) u.set("wish", "1");
       if (newMode) u.set("moi", "1");
       if (aoMode) u.set("loai", "quan-ao");
+      if (orderMode) u.set("loai", "order");
       if (brand) u.set("brand", slug(brand));
       if (line) u.set("line", slug(line));
       if (state.q) u.set("q", state.q);
@@ -2007,11 +2061,11 @@
     function filtered() {
       var m = matcher(state.q);
       var list = pool.filter(function (x) {
-        if (!state.showOut && !x.inStock) return false;
+        if (!state.showOut && !x.inStock && !x.isOrder) return false;
         if (state.brands.length && state.brands.indexOf(x.brand) < 0) return false;
         if (state.genders.length && state.genders.indexOf(x.gender) < 0) return false;
         if (state.lines.length && state.lines.indexOf(x.brand + "|" + x.line) < 0) return false;
-        if (state.sizes.length && !x.sizes.some(function (s) { return state.sizes.indexOf(s.s) >= 0; })) return false;
+        if (state.sizes.length && !sizesOf(x).some(function (s) { return state.sizes.indexOf(s.s) >= 0; })) return false;
         if (state.min && !(x.minPrice >= state.min)) return false;
         if (state.max && !(x.minPrice <= state.max)) return false;
         return m(x);
@@ -2068,17 +2122,17 @@
         if (qBrand) b = qBrand.name;
       }
       var l = line || (state.lines.length === 1 && state.lines[0].split("|")[0] === b ? state.lines[0].split("|")[1] : null);
-      var what = wishMode ? "Giày yêu thích" : newMode ? "Hàng mới về" : aoMode ? "Quần áo" : l ? "Giày " + lineTitle(b, l) : b ? "Giày " + b : state.q ? "Giày “" + state.q + "”" : "Giày chính hãng";
+      var what = wishMode ? "Giày yêu thích" : newMode ? "Hàng mới về" : aoMode ? "Quần áo" : orderMode ? "Giày nhận order" : l ? "Giày " + lineTitle(b, l) : b ? "Giày " + b : state.q ? "Giày “" + state.q + "”" : "Giày chính hãng";
       var bits = [what + (state.sizes.length ? " size " + state.sizes.join(" / ") : "")];
       if (state.genders.length) bits.push(state.genders.map(function (g) { return GENDER_LABEL[g]; }).join(", "));
       if (state.min || state.max) bits.push("giá " + (state.min ? million(state.min) : "0") + " – " + (state.max ? million(state.max) : "…"));
-      var title = bits.join(" · ") + " có sẵn";
-      var simple = !wishMode && !newMode && !aoMode && !state.genders.length && !state.min && !state.max && state.brands.length <= 1 &&
+      var title = bits.join(" · ") + (orderMode ? "" : " có sẵn");
+      var simple = !wishMode && !newMode && !aoMode && !orderMode && !state.genders.length && !state.min && !state.max && state.brands.length <= 1 &&
         state.lines.length <= (l ? 1 : 0) && state.sizes.length <= 1 && (!state.q || qBrand) && (!line || b) && l !== OTHER_LINE && list.length;
       var key = simple ? locKey(b, l, state.sizes[0]) : "";
       var cur = params();
       cur.delete("page");
-      return { title: title, text: title + " tại " + SHOP.name + " — bấm để xem mẫu và chọn size:", url: absUrl(key ? "sp/loc/" + key + ".html" : "shop.html" + (cur.toString() ? "?" + cur : "")) };
+      return { title: title, text: title + " tại " + SHOP.name + (orderMode ? " — bấm để xem mẫu:" : " — bấm để xem mẫu và chọn size:"), url: absUrl(key ? "sp/loc/" + key + ".html" : "shop.html" + (cur.toString() ? "?" + cur : "")) };
     }
 
     function render() {
@@ -2088,18 +2142,21 @@
       if (state.page > pages) state.page = pages;
       var start = (state.page - 1) * PAGE_SIZE;
       var chips = activeChips();
-      countEl.innerHTML = list.length + ' mẫu<span class="count-line__more"> có sẵn</span>';
+      var nOrder = orderMode ? 0 : list.filter(function (x) { return x.isOrder; }).length; // tìm kiếm: mẫu order nằm sau mẫu có sẵn
+      countEl.innerHTML = (list.length - nOrder) + ' mẫu<span class="count-line__more">' + (orderMode ? " nhận order" : " có sẵn" + (nOrder ? ", thêm " + nOrder + " mẫu order" : "")) + "</span>";
       if (list.length) {
         CARD_SIZE = state.sizes.length === 1 ? state.sizes[0] : null;
         gridEl.innerHTML = list.slice(start, start + PAGE_SIZE).map(card).join("");
         CARD_SIZE = null;
       } else if (newMode && !chips.length) {
         gridEl.innerHTML = '<div class="empty"><h2>Chưa có mẫu mới trong ' + NEW_DAYS + ' ngày qua</h2><p class="muted">Mẫu mới lên web sẽ hiện ở đây. Xem toàn bộ hàng đang có sẵn trong lúc chờ nhé.</p><div class="empty__actions"><a class="btn btn--grad" href="shop.html">Xem hàng sẵn</a></div></div>';
+      } else if (orderMode && !chips.length) {
+        gridEl.innerHTML = '<div class="empty"><h2>Danh sách mẫu order đang cập nhật</h2><p class="muted">Cần order mẫu nào, bạn gửi mã hoặc ảnh qua Facebook để shop báo giá và thời gian về.</p><div class="empty__actions">' + fbLink("Nhắn Facebook cho shop") + '<a class="btn btn--ghost" href="shop.html">Xem hàng sẵn</a></div></div>';
       } else if (wishMode && !chips.length) {
         gridEl.innerHTML = '<div class="empty"><h2>Chưa có mẫu yêu thích</h2><p class="muted">Bấm biểu tượng trái tim trên mẫu giày để lưu lại, xem lại sau ở đây (lưu trên trình duyệt này).</p><div class="empty__actions"><a class="btn btn--grad" href="shop.html">Xem hàng sẵn</a></div></div>';
       } else {
         gridEl.innerHTML = '<div class="empty"><h2>Chưa có mẫu phù hợp</h2>' +
-          '<p class="muted">' + (chips.length ? "Thử bỏ bớt bộ lọc bên dưới." : "Thử gõ mã in trên tem hộp, hoặc tên ngắn hơn (VD: 204L, Samba).") + " Website chỉ hiện hàng đang có sẵn — cần mẫu khác, nhắn Facebook để shop tư vấn.</p>" +
+          '<p class="muted">' + (chips.length ? "Thử bỏ bớt bộ lọc bên dưới." : "Thử gõ mã in trên tem hộp, hoặc tên ngắn hơn (VD: 204L, Samba).") + (orderMode ? "" : " Chưa thấy mẫu bạn cần ở hàng sẵn" + (ORDER_LIST.length ? ' hay <a class="link" href="' + ORDER_URL + '">hàng order</a>' : "") + "? Nhắn Facebook để shop tư vấn.") + "</p>" +
           (chips.length ? '<div class="empty__chips chips">' + chips.map(chipHtml).join("") + "</div>" : "") +
           '<div class="empty__actions">' + (chips.length ? '<button type="button" class="btn btn--ghost" data-clear>Xoá tất cả bộ lọc</button>' : "") +
           fbLink("Nhắn Facebook cho shop") + "</div></div>" +
@@ -2310,13 +2367,14 @@
     }
     var name = fullName(p);
     // Tiêu đề, mô tả theo cách khách gõ tìm: tên mẫu + mã + màu + "chính hãng, có sẵn" + tên shop
-    var stockWords = p.inStock ? " chính hãng, có sẵn" : " chính hãng";
+    var stockWords = p.inStock ? " chính hãng, có sẵn" : p.isOrder ? " chính hãng, nhận order" : " chính hãng";
     document.title = name + stockWords + " — " + SHOP.name;
-    var priceList = p.sizes.map(function (s) { return s.p || p.price; }).filter(Boolean);
+    var priceList = sizesOf(p).map(function (s) { return s.p || p.price; }).filter(Boolean);
     var lowP = priceList.length ? Math.min.apply(null, priceList) : p.price, highP = priceList.length ? Math.max.apply(null, priceList) : p.price;
     var desc = name + stockWords + " tại " + SHOP.name + ". " +
       (p.inStock ? (lowP ? "Giá " + (highP > lowP ? "từ " : "") + money(lowP) + ". " : "") + "Size còn: " + p.sizes.map(function (s) { return s.s; }).join(", ") + ". " : "") +
-      "Tư vấn size theo form, đổi size " + SHOP.returnDays + " ngày.";
+      (p.isOrder ? "Về sau khoảng " + ORDER_DAYS + " ngày" + (lowP ? ", giá tham khảo " + (highP > lowP ? "từ " : "") + money(lowP) : "") + ". Nhắn Facebook để shop báo giá và size."
+        : "Tư vấn size theo form, đổi size " + SHOP.returnDays + " ngày.");
     setDesc(desc);
     setCanonical(productUrl(p));
     // Dữ liệu có cấu trúc cho Google (giá, tình trạng còn hàng) — chỉ dữ liệu thật
@@ -2328,9 +2386,9 @@
     var ldImgs = (shotsOf(p) || []).slice(0, 6).map(absUrl);
     if (ldImgs.length) ld.image = ldImgs;
     if (lowP) {
-      var avail = "https://schema.org/" + (p.inStock ? "InStock" : "OutOfStock");
+      var avail = "https://schema.org/" + (p.inStock ? "InStock" : p.isOrder ? "BackOrder" : "OutOfStock");
       ld.offers = highP > lowP
-        ? { "@type": "AggregateOffer", priceCurrency: "VND", lowPrice: lowP * 1000, highPrice: highP * 1000, offerCount: p.sizes.length, availability: avail, url: ld.url }
+        ? { "@type": "AggregateOffer", priceCurrency: "VND", lowPrice: lowP * 1000, highPrice: highP * 1000, offerCount: sizesOf(p).length, availability: avail, url: ld.url }
         : { "@type": "Offer", priceCurrency: "VND", price: lowP * 1000, availability: avail, itemCondition: "https://schema.org/NewCondition", url: ld.url, seller: { "@type": "Organization", name: SHOP.name } };
     }
     jsonLd(ld);
@@ -2343,10 +2401,12 @@
     var sizeText = p.sizes.map(function (s) { return s.s; }).join(", ");
     var hasLines = (LINES[p.brand] || []).length > 0;
     var linkUrl = shareUrl(p);
-    PAGE_SHARE = { title: name, text: name + (p.code && name.indexOf(p.code) < 0 ? " (" + p.code + ")" : "") + (p.inStock ? " · " + (p.sizes.some(function (s) { return (s.p || p.price) !== p.minPrice; }) ? "từ " : "") + money(p.minPrice) + " · size còn: " + sizeText : "") + " — " + SHOP.name + ":", url: linkUrl };
+    PAGE_SHARE = { title: name, text: name + (p.code && name.indexOf(p.code) < 0 ? " (" + p.code + ")" : "") + (p.inStock ? " · " + (p.sizes.some(function (s) { return (s.p || p.price) !== p.minPrice; }) ? "từ " : "") + money(p.minPrice) + " · size còn: " + sizeText : p.isOrder ? " · nhận order, về sau khoảng " + ORDER_DAYS + " ngày" : "") + " — " + SHOP.name + ":", url: linkUrl };
     var ao = isAo(p), homeUrl = ao ? AO_URL : brandUrl(p.brand);
-    var trail = [["Trang chủ", "index.html"], ao ? ["Quần áo", AO_URL] : [p.brand, brandUrl(p.brand)]];
-    if (!ao && hasLines && p.line !== OTHER_LINE) trail.push([p.line, lineUrl(p.brand, p.line)]);
+    var trail = [["Trang chủ", "index.html"], p.isOrder ? ["Hàng order", ORDER_URL] : ao ? ["Quần áo", AO_URL] : [p.brand, brandUrl(p.brand)]];
+    if (!ao && !p.isOrder && hasLines && p.line !== OTHER_LINE) trail.push([p.line, lineUrl(p.brand, p.line)]);
+    var odDate = p.isOrder && /^\d{4}-\d{2}-\d{2}$/.test(p.od.date) ? p.od.date.slice(8) + "/" + p.od.date.slice(5, 7) : "";
+    var odNote = "giá tham khảo" + (odDate ? " ngày " + odDate : "") + ", shop báo lại khi bạn đặt";
     trail.push([p.name, ""]);
     var known = shotsOf(p);
 
@@ -2367,6 +2427,7 @@
     }
     var status = p.inStock
       ? pill("ok", "Có sẵn · " + p.sizes.length + " size")
+      : p.isOrder ? pill("order", "Order · về sau " + ORDER_DAYS + " ngày")
       : pill("out", "Tạm hết size");
     var genderPill = p.gender !== "unisex" ? pill("g", p.gender === "nam" ? "Code nam" : p.gender === "nu" ? "Code nữ" : GENDER_LABEL[p.gender]) : "";
 
@@ -2381,7 +2442,9 @@
       (p.code ? '<button type="button" class="pd__code" data-copy-code title="Sao chép mã">Mã ' + esc(p.code) + I.copy + "</button>" : "") + "</div>" +
       "<h1>" + esc(p.name) + "</h1>" +
       '<div class="pd__pills">' + status + genderPill + "</div>" +
-      '<div class="pd__price" data-price>' + fromPrice(p) + "</div>" +
+      (p.isOrder
+        ? '<div class="pd__price' + (p.minPrice ? "" : " pd__price--ask") + '" data-price>' + (p.minPrice ? orderPrice(p) + "<small>" + odNote + "</small>" : "Nhắn shop báo giá") + "</div>"
+        : '<div class="pd__price" data-price>' + fromPrice(p) + "</div>") +
       (p.note ? '<div class="pd__note"><b>Ghi chú của shop:</b> ' + esc(p.note) + "</div>" : "") +
       (p.inStock
         ? '<div class="pd__sizehead" id="chon-size"><span>Chọn size' + (ao ? "" : " (EU)") + ': <b data-size-label>' + esc(selected || "chưa chọn") + "</b></span>" +
@@ -2403,25 +2466,49 @@
           fbLink("Tư vấn qua Facebook", "", " data-fb-copy") + "</div>" +
           (WISH ? '<div class="pd__buy2">' + wishBtn(p) + "</div>" : "") +
           '<p class="pd__fbnote">Bấm <b>Tư vấn qua Facebook</b>: thông tin mẫu và size bạn chọn được chép sẵn, khung chat với shop mở ra, bạn dán vào và gửi.</p>'
+        : p.isOrder
+        ? '<div class="pd__order"><b>Hàng order, về sau khoảng ' + esc(ORDER_DAYS) + " ngày</b><p>Shop đặt mẫu này về theo yêu cầu. Bạn nhắn Facebook, shop báo giá hôm nay, size đang có và mức cọc.</p></div>" +
+          (p.od.sizes.length
+            ? '<div class="pd__sizehead" id="chon-size"><span>Size cần hỏi' + (ao ? "" : " (EU)") + ': <b data-size-label>chưa chọn</b></span>' +
+              (ao ? "" : '<button type="button" class="pd__guide" data-guide>' + I.ruler + "Hướng dẫn chọn size</button>") + "</div>" +
+              '<div class="sizes" data-sizes role="group" aria-label="Chọn size cần hỏi order">' +
+              p.od.sizes.map(function (x) {
+                var extra = x.p && x.p !== p.price ? money(x.p).replace(".000₫", "k") : "";
+                return '<button type="button" data-osize="' + esc(x.s) + '" aria-pressed="false">' + esc(x.s) + (extra ? "<small>" + esc(extra) + "</small>" : "") + "</button>";
+              }).join("") + "</div>" +
+              '<p class="pd__hint" data-size-note>Size ghi theo lần shop tra gần nhất' + (odDate ? " (" + odDate + ")" : "") + ". Cần size khác, bạn ghi trong tin nhắn.</p>"
+            : '<p class="pd__hint">Bạn ghi size cần order trong tin nhắn, shop kiểm tra và báo lại.</p>') +
+          (ao ? "" : '<div class="fitbox">' +
+          (fit ? '<div class="fit">' + I.info + "<div><b>Lưu ý form " + esc(fit.line) + ":</b> " + esc(fit.advice) + "</div></div>" : "") +
+          '<details class="chart"><summary>' + I.ruler + "Bảng size " + esc(p.brand) + I.down.replace("<svg", '<svg class="chev"') + "</summary>" + sizeChartHtml(p) + "</details></div>") +
+          '<div class="pd__buy2" data-buy-block>' + fbLink("Hỏi order qua Facebook", "btn--grad", ' data-fb-copy data-order-ask data-fb-source="order"') + wishBtn(p) + "</div>" +
+          '<p class="pd__fbnote">Bấm <b>Hỏi order qua Facebook</b>: thông tin mẫu và size bạn chọn được chép sẵn, khung chat với shop mở ra, bạn dán vào và gửi.</p>'
         : '<div class="pd__out"><b>Tạm hết size</b><p>Mẫu này vừa hết size tại shop. Nhắn Facebook để shop tư vấn mẫu tương tự đang có sẵn.</p></div>' +
           (fit ? '<div class="fit">' + I.info + "<div><b>Lưu ý form " + esc(fit.line) + ":</b> " + esc(fit.advice) + "</div></div>" : "") +
           '<div class="pd__buy2" data-buy-block>' + fbLink("Nhắn Facebook cho shop", "btn--grad", " data-fb-copy") + wishBtn(p) + "</div>") +
-      '<p class="pd__call">Shop xác nhận size, phí ship và tiền cọc qua Facebook. Website không thu tiền.</p>' +
+      '<p class="pd__call">' + (p.isOrder ? "Shop báo giá, thời gian về và tiền cọc qua Facebook. Website không thu tiền." : "Shop xác nhận size, phí ship và tiền cọc qua Facebook. Website không thu tiền.") + "</p>" +
       '<div class="more" data-more></div>' +
       '<div class="acc">' +
       "<details open><summary>" + I.shield + "Cam kết của S&amp;LIFE" + I.down.replace("<svg", '<svg class="chev"') + '</summary><div class="acc__body"><ul>' +
       (SHOP.perks || []).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div></details>" +
       "<details><summary>" + I.truck + "Giao hàng &amp; đặt cọc" + I.down.replace("<svg", '<svg class="chev"') + '</summary><div class="acc__body"><ul>' +
       "<li>Giao qua SPX Express hoặc Viettel Post. Phí ship do đơn vị vận chuyển tính, shop báo khi xác nhận đơn.</li>" +
-      "<li>Hà Nội và TP.HCM có thể giao trong ngày.</li>" +
-      "<li>Sau khi xác nhận còn size, shop gửi số tài khoản và mức cọc qua Facebook.</li>" +
+      (p.isOrder ? "<li>Hàng order về sau khoảng " + esc(ORDER_DAYS) + " ngày. Shop báo ngày dự kiến khi bạn đặt.</li>" +
+        "<li>Sau khi chốt giá và size, shop gửi số tài khoản và mức cọc qua Facebook.</li>"
+        : "<li>Hà Nội và TP.HCM có thể giao trong ngày.</li>" +
+        "<li>Sau khi xác nhận còn size, shop gửi số tài khoản và mức cọc qua Facebook.</li>") +
       "<li>Đồng kiểm tuỳ đơn vị vận chuyển — shop xác nhận riêng khi chốt đơn.</li>" +
       '</ul><p style="margin:8px 0 0"><a class="link" href="policy.html#ship">Chi tiết giao hàng</a></p></div></details>' +
       "<details><summary>" + I.swap + "Đổi size &amp; đổi trả" + I.down.replace("<svg", '<svg class="chev"') + '</summary><div class="acc__body"><ul>' +
-      "<li>Đổi size trong " + SHOP.returnDays + " ngày kể từ khi nhận hàng: " + (ao ? "sản phẩm còn nguyên tem mác, chưa giặt, chưa mặc ra ngoài." : "giày còn nguyên hộp, tem, chưa đi ngoài trời.") + "</li>" +
+      (p.isOrder
+        ? "<li>Đặt theo size shop tư vấn mà không vừa: shop đổi size và chịu phí ship.</li>" +
+          "<li>Bạn tự chọn size: hàng order không đổi; shop đăng pass giúp, không tính phí.</li>" +
+          "<li>Giao sai mẫu, sai size hoặc hàng lỗi đã được xác nhận: shop đổi lại hoặc hoàn tiền và chịu phí ship.</li>" +
+          '</ul><p style="margin:8px 0 0"><a class="link" href="policy.html#order">Quy định hàng order</a></p></div></details>'
+        : "<li>Đổi size trong " + SHOP.returnDays + " ngày kể từ khi nhận hàng: " + (ao ? "sản phẩm còn nguyên tem mác, chưa giặt, chưa mặc ra ngoài." : "giày còn nguyên hộp, tem, chưa đi ngoài trời.") + "</li>" +
       "<li>Đổi theo nhu cầu: bạn chịu phí ship hai chiều.</li>" +
       "<li>Giao sai mẫu, sai size hoặc hàng lỗi đã được xác nhận: shop đổi lại hoặc hoàn tiền và chịu phí ship.</li>" +
-      '</ul><p style="margin:8px 0 0"><a class="link" href="policy.html#doi-tra">Xem đầy đủ chính sách</a></p></div></details>' +
+      '</ul><p style="margin:8px 0 0"><a class="link" href="policy.html#doi-tra">Xem đầy đủ chính sách</a></p></div></details>') +
       "</div>" +
       '<div class="share"><span>Chia sẻ</span>' +
       '<a href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(linkUrl) + '" target="_blank" rel="noopener">' + I.fb + "Facebook</a>" +
@@ -2430,9 +2517,11 @@
       "</div></div>" +
 
       '<section class="pd-sec"><div class="pd-desc"><div><h2>Mô tả sản phẩm</h2><div class="pd-desc__text">' +
-      "<p><b>" + esc(name) + "</b> là hàng chính hãng" + (p.inStock ? " đang có sẵn" : "") + " tại " + esc(SHOP.name) + "." +
+      "<p><b>" + esc(name) + "</b> là hàng chính hãng" + (p.inStock ? " đang có sẵn" : p.isOrder ? " shop nhận order" : "") + " tại " + esc(SHOP.name) + "." +
       (p.code ? " Mã sản phẩm <b>" + esc(p.code) + "</b> khớp với tem " + (ao ? "mác" : "hộp") + " — bạn tra mã này trên trang chủ của " + esc(p.brand) + " sẽ ra đúng mẫu, đúng màu." : "") + "</p>" +
-      (p.inStock ? "<p>Size còn tại shop: <b>" + esc(sizeText) + "</b>. Tồn kho thay đổi trong ngày; shop xác nhận lại size khi bạn gửi yêu cầu.</p>" : "<p>Mẫu này tạm hết size tại shop. Nhắn Facebook để shop tư vấn mẫu tương tự đang có sẵn.</p>") +
+      (p.inStock ? "<p>Size còn tại shop: <b>" + esc(sizeText) + "</b>. Tồn kho thay đổi trong ngày; shop xác nhận lại size khi bạn gửi yêu cầu.</p>"
+        : p.isOrder ? "<p>Mẫu này shop đặt về theo yêu cầu, về sau khoảng " + esc(ORDER_DAYS) + " ngày. Giá và size thay đổi theo ngày; shop báo lại trước khi nhận cọc.</p>"
+        : "<p>Mẫu này tạm hết size tại shop. Nhắn Facebook để shop tư vấn mẫu tương tự đang có sẵn.</p>") +
       (fit ? "<p>Về form: " + esc(fit.advice) + " Còn phân vân, nhắn shop số cm chân kèm tên đôi giày đang đi vừa nhất để được tư vấn.</p>" : "") +
       (ao ? "<p><b>Bảo quản:</b> giặt theo hướng dẫn trên tem mác, lộn trái khi giặt, không dùng chất tẩy mạnh.</p><p>Shop gửi ảnh chụp thật sản phẩm trước khi giao.</p>"
         : "<p><b>Bảo quản:</b> tránh ngâm nước, không giặt máy, không dùng chất tẩy mạnh, không phơi trực tiếp dưới nắng gắt.</p><p>Shop gửi ảnh chụp thật đôi giày trước khi giao.</p>") +
@@ -2450,7 +2539,8 @@
       (hasLines ? "<tr><th>Dòng giày</th><td>" + esc(p.line) + "</td></tr>" : "") +
       (p.code ? "<tr><th>Mã sản phẩm</th><td>" + esc(p.code) + "</td></tr>" : "") +
       "<tr><th>Dành cho</th><td>" + (p.gender === "unisex" ? "Unisex / size nam" : "Code " + GENDER_LABEL[p.gender]) + "</td></tr>" +
-      "<tr><th>Size còn</th><td>" + (p.inStock ? esc(sizeText) : "Tạm hết size") + "</td></tr>" +
+      (p.isOrder ? "<tr><th>Tình trạng</th><td>Order, về sau khoảng " + esc(ORDER_DAYS) + " ngày</td></tr>"
+        : "<tr><th>Size còn</th><td>" + (p.inStock ? esc(sizeText) : "Tạm hết size") + "</td></tr>") +
       (fit ? "<tr><th>Form</th><td>" + esc(fit.advice) + "</td></tr>" : "") +
       "</tbody></table></div></div></section>";
 
@@ -2528,7 +2618,7 @@
       if (moreSize && selected) moreSize(selected);
       $all("[data-size]", root).forEach(function (b) { var on = b.dataset.size === selected; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", on); });
       var s = p.sizes.filter(function (x) { return x.s === selected; })[0];
-      priceEl.innerHTML = (s ? money(s.p || p.price) : fromPrice(p)) + (s && s.p && s.p !== p.price ? "<small>giá riêng size " + esc(s.s) + "</small>" : "");
+      if (!p.isOrder) priceEl.innerHTML = (s ? money(s.p || p.price) : fromPrice(p)) + (s && s.p && s.p !== p.price ? "<small>giá riêng size " + esc(s.s) + "</small>" : "");
       var label = $("[data-size-label]", root);
       if (label) label.textContent = selected || "chưa chọn";
       if (noteEl && s) { noteEl.classList.remove("is-warn"); noteEl.textContent = s.n ? "Size " + s.s + ": " + s.n : "Size " + s.s + " còn hàng tại shop."; }
@@ -2550,6 +2640,15 @@
     root.addEventListener("click", function (e) {
       var b = e.target.closest("[data-size]");
       if (b) { selected = b.dataset.size; markSize(); }
+      var os = e.target.closest("[data-osize]");
+      if (os) {
+        selected = selected === os.dataset.osize ? null : os.dataset.osize;
+        $all("[data-osize]", root).forEach(function (x) { var on = x.dataset.osize === selected; x.classList.toggle("is-active", on); x.setAttribute("aria-pressed", on); });
+        var ol = $("[data-size-label]", root), sp = p.od.sizes.filter(function (x) { return x.s === selected; })[0];
+        if (ol) ol.textContent = selected || "chưa chọn";
+        if (p.minPrice) priceEl.innerHTML = (sp ? money(sp.p || p.price) : orderPrice(p)) + "<small>" + odNote + "</small>";
+      }
+      if (e.target.closest("[data-order-ask]")) track("order_ask", { id: p.id, code: p.code, size: selected || "" });
       var off = e.target.closest("[data-off]");
       if (off && noteEl) { noteEl.innerHTML = "Size " + esc(off.dataset.off) + ' đã hết tại shop. <a class="link" href="' + esc(SHOP.facebookChat) + '" target="_blank" rel="noopener" data-fb data-fb-copy data-fb-size="' + esc(off.dataset.off) + '">Nhắn Facebook để shop tư vấn</a>'; noteEl.classList.add("is-warn"); }
       if (e.target.closest("[data-guide]")) sizeGuideModal(p);
@@ -2564,7 +2663,8 @@
     bar.className = "buybar";
     bar.innerHTML = '<button type="button" class="tab tab--menu" data-menu-open="thanh_mua" aria-controls="menu" aria-expanded="false"><i>' + I.grid + "</i><span>Menu</span></button>" +
       (p.inStock ? fbLink("Nhắn shop", "buybar__fb", ' data-fb-copy data-fb-source="thanh_day"') +
-        '<button type="button" class="btn btn--grad buybar__add" data-bar-add >' + I.bagPlus + '<span>Thêm giỏ<small data-bar-sub></small></span></button>' : fbLink("Nhắn shop", "btn--grad", " data-fb-copy"));
+        '<button type="button" class="btn btn--grad buybar__add" data-bar-add >' + I.bagPlus + '<span>Thêm giỏ<small data-bar-sub></small></span></button>'
+        : p.isOrder ? fbLink("Hỏi order", "btn--grad", ' data-fb-copy data-order-ask data-fb-source="order"') : fbLink("Nhắn shop", "btn--grad", " data-fb-copy"));
     document.body.appendChild(bar);
     function updateBar() {
       var s = p.sizes.filter(function (x) { return x.s === selected; })[0];
@@ -2573,6 +2673,7 @@
     }
     bar.addEventListener("click", function (e) {
       if (e.target.closest("[data-bar-add]")) { if (add()) openMini(p.id + "|" + selected); }
+      if (e.target.closest("[data-order-ask]")) track("order_ask", { id: p.id, code: p.code, size: selected || "" });
     });
     var block = $("[data-buy-block]", root), footer = $(".ft"), ticking = false;
     // Hiện ngay từ đầu trang; ẩn khi khối nút mua đang nằm trên màn hình và khi tới footer

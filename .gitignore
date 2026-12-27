@@ -17,3 +17,6 @@ images/goc/
 
 # Ảnh tải thử (scripts/tai_anh_hang.py --thu) — chỉ để xem trên máy
 images/tai-ve/
+
+# Bảng mẫu order chép từ app Dewu (có giá gốc bằng tệ) — chỉ giữ trên máy; web dùng data/order.js do scripts/order.py tạo
+data/order-dewu.csv

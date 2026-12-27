@@ -349,7 +349,17 @@ def review_page(items, size, no):
 def load_products():
     text = (ROOT / "data" / "products.js").read_text(encoding="utf-8")
     m = re.search(r"=\s*(\[.*\])\s*;?\s*$", text, re.S)
-    return json.loads(m.group(1))
+    prods = json.loads(m.group(1))
+    # Mẫu order (data/order.js): --moi cũng lấy ảnh theo mã cho các mẫu này, dù không có size sẵn ("od")
+    path = ROOT / "data" / "order.js"
+    m = re.search(r"=\s*(\[.*\])\s*;?\s*$", path.read_text(encoding="utf-8"), re.S) if path.exists() else None
+    order = {o["code"].upper(): o for o in (json.loads(m.group(1)) if m else []) if o.get("code")}
+    for p in prods:
+        if p.get("code", "").upper() in order:
+            p["od"] = True
+            order.pop(p["code"].upper())
+    prods += [{"code": o["code"], "name": o["name"], "brand": o["brand"], "sizes": [], "od": True} for o in order.values()]
+    return prods
 
 
 def cover_name(code, files):
@@ -424,7 +434,7 @@ def main():
     ap.add_argument("--ap-dung", action="store_true")
     ap.add_argument("--bo-so", action="store_true", help="không so với ảnh cũ (ảnh cũ hỏng); chỉ dùng khi tự xem lại kết quả")
     ap.add_argument("--goc", action="store_true", help="thêm ảnh nhiều góc của đúng mã cho mẫu còn hàng có ít hơn 3 ảnh")
-    ap.add_argument("--moi", action="store_true", help="mẫu còn hàng chưa có ảnh nào: lấy ảnh đầu tiên của đúng mã (không có ảnh cũ để so)")
+    ap.add_argument("--moi", action="store_true", help="mẫu còn hàng hoặc mẫu order chưa có ảnh nào: lấy ảnh đầu tiên của đúng mã (không có ảnh cũ để so)")
     args = ap.parse_args()
 
     log = json.loads(LOG.read_text(encoding="utf-8")) if LOG.exists() else {}
@@ -457,7 +467,7 @@ def main():
         name = cover_name(code, files)
         src = stockx if code in sx else SOURCES.get(p["brand"])
         if args.moi:
-            if name or not p.get("sizes") or not src or code in skip or (log.get(code) or {}).get("khong_thay"):
+            if name or not (p.get("sizes") or p.get("od")) or not src or code in skip or (log.get(code) or {}).get("khong_thay"):
                 continue
             name = code + ".webp"
         elif not name or not src or code in skip:

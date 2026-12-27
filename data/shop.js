@@ -32,6 +32,8 @@ window.SHOP = {
   tiktok: "https://www.tiktok.com/@slifesneaker",
   // Tài khoản ngân hàng: KHÔNG ghi vào website (file này ai cũng đọc được). Shop gửi số tài khoản và tiền cọc qua tin nhắn.
   returnDays: 3,
+  // Hàng order (mẫu ghi trong data/order.js): số ngày hàng về, hiện ở thẻ mẫu, trang mẫu và trang Hàng order.
+  orderDays: "7–10",
   openHours: "9:00 – 21:00",
 
   // Bật/tắt tính năng. wishlist: nút tim "Yêu thích" (để giai đoạn sau).
@@ -75,7 +77,7 @@ window.SHOP = {
     ["Giao hàng mất bao lâu, phí ship bao nhiêu?", "Shop gửi qua SPX Express hoặc Viettel Post; phí ship do đơn vị vận chuyển tính, shop báo khi xác nhận đơn. Hà Nội và TP.HCM có thể giao trong ngày."],
     ["Đổi size như thế nào?", "Đổi size trong 3 ngày kể từ khi nhận hàng, giày còn nguyên hộp, tem và chưa đi ngoài trời. Đổi theo nhu cầu thì bạn chịu phí ship; giao sai hoặc hàng lỗi đã xác nhận thì shop chịu."],
     ["Có được kiểm hàng khi nhận không?", "Việc đồng kiểm tuỳ đơn vị vận chuyển, shop xác nhận riêng với bạn khi chốt đơn."],
-    ["Mẫu hoặc size mình cần không có trên web?", "Website chỉ hiện hàng đang có sẵn. Bạn nhắn Facebook tên mẫu và size, shop tư vấn thêm."],
+    ["Mẫu hoặc size mình cần không có trên web?", "Phần hàng sẵn chỉ hiện mẫu đang có tại shop. Chưa thấy mẫu hoặc size bạn cần, nhắn Facebook tên mẫu và size: shop tư vấn mẫu tương tự hoặc báo giá order."],
   ],
   // Cam kết hiện ở trang sản phẩm. Chỉ ghi những gì shop thực sự áp dụng.
   perks: [

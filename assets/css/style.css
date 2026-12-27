@@ -1963,3 +1963,16 @@ button.sec__link svg { width: 16px; height: 16px; }
   .mn-foot .tab--menu i { background: var(--ink); }
   #menu .drawer__body { padding-bottom: 40px; }
 }
+
+/* ---------- Hàng order (27/12): mẫu shop đặt về, khách xem rồi hỏi qua Facebook ---------- */
+.card__price.is-ask { font-size: 14px; font-weight: 600; color: var(--c-cobalt); }
+.coll__sub { margin: 0; max-width: 62ch; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.pd__price--ask { font-size: 20px; color: var(--c-cobalt); }
+.pd__order { margin: 4px 0 16px; padding: 16px; border-radius: var(--r); background: var(--order-bg); }
+.pd__order b { display: block; font-size: 16px; margin-bottom: 4px; color: var(--order); }
+.pd__order p { margin: 0; color: var(--ink-2); font-size: 15px; }
+.mn-order { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; padding: 12px 14px; border-radius: var(--r); background: var(--order-bg); color: var(--order); }
+.mn-order span { display: grid; gap: 2px; }
+.mn-order b { font-size: 14px; line-height: 1.25; }
+.mn-order small { font-size: 12.5px; color: var(--ink-2); }
+.mn-order svg { flex: none; width: 20px; height: 20px; }
