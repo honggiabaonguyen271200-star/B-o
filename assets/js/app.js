@@ -429,6 +429,9 @@
     heart: svg('<path d="M12 20s-7.5-4.6-9.2-9.2C1.6 7.4 3.9 4 7.3 4c2 0 3.4 1.1 4.7 2.8C13.3 5.1 14.7 4 16.7 4c3.4 0 5.7 3.4 4.5 6.8C19.5 15.4 12 20 12 20z"/>'),
     search: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
     menu: svg('<path d="M4 7h16M4 12h16M4 17h10"/>', { w: 1.9 }),
+    grid: svg('<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><path d="M14 15h6M14 19h4"/>', { w: 1.9 }),
+    home: svg('<path d="M4 11l8-7 8 7v8.5a.5.5 0 01-.5.5H14v-5.5h-4V20H4.5a.5.5 0 01-.5-.5z"/>', { w: 1.8 }),
+    spark: svg('<path d="M12 3.5l2.1 5.9 5.9 2.1-5.9 2.1L12 19.5l-2.1-5.9L4 11.5l5.9-2.1z"/><path d="M19 17v4M17 19h4"/>', { w: 1.8 }),
     close: svg('<path d="M6 6l12 12M18 6L6 18"/>', { w: 1.9 }),
     chev: svg('<path d="M9 6l6 6-6 6"/>', { w: 2 }),
     down: svg('<path d="M6 9l6 6 6-6"/>', { w: 2 }),
@@ -898,6 +901,131 @@
       { tone: "ink", label: "Từ 4 triệu", sub: "Bản đặc biệt", href: "shop.html?min=4000", n: price(4000, 0) },
     ].filter(function (x) { return x.n > 0; });
   }
+  /* ---------- Dẫn khách xem thêm (27/12, chủ shop cần: khách mở một mẫu được gửi thì dễ xem mẫu / dòng / hãng khác) ----------
+     Menu có ảnh (menuHtml), thanh dưới màn hình điện thoại (tabbarHtml), dải hãng đầu trang mẫu (exploreStrip), khối "Xem thêm mẫu khác" (moreBlock) */
+  function thumb(p, eager) {
+    var shots = p && shotsOf(p);
+    return shots ? '<img src="' + esc(shots[0]) + '" alt="" decoding="async"' + (eager ? "" : ' loading="lazy"') + ">" : "";
+  }
+  function sizeUrl(s) { return "shop.html?size=" + encodeURIComponent(String(s).replace(",", ".")); }
+  // Ô dòng giày có ảnh: mẫu đẹp nhất của dòng làm ảnh đại diện
+  function lineTiles(brand, skip) {
+    return lineList(brand).filter(function (l) { return l.name !== skip; }).map(function (l) {
+      var best = bestOf(IN_STOCK.filter(function (p) { return p.brand === brand && p.line === l.name; }));
+      return '<a class="ltile" href="' + lineUrl(brand, l.name) + '"><span class="ltile__img">' + thumb(best) + "</span><b>" + esc(l.name) + "</b></a>";
+    }).join("");
+  }
+  // Lần lượt mỗi hãng một mẫu, trong hãng lấy mẫu có ảnh, nhiều size trước
+  function takeTurns(list, n) {
+    var by = {}, keys = [], out = [];
+    list.slice().sort(rank).forEach(function (p) { if (!by[p.brand]) { by[p.brand] = []; keys.push(p.brand); } by[p.brand].push(p); });
+    keys.sort(brandSort({}));
+    for (var r = 0; out.length < n && keys.some(function (k) { return by[k][r]; }); r++)
+      keys.forEach(function (k) { if (by[k][r] && out.length < n) out.push(by[k][r]); });
+    return out;
+  }
+  // Hãng của trang đang xem (trang mẫu, trang hãng / dòng): menu mở sẵn hãng này
+  function pageBrand() {
+    var page = document.body.dataset.page;
+    if (page === "product") { var p = findProduct(params().get("id")); return p && !isAo(p) ? p.brand : null; }
+    if (page === "shop") { var b = fromSlug(brandList(), params().get("brand") || ""); return b ? b.name : null; }
+    return null;
+  }
+  function menuHtml() {
+    var brands = brandList(), here = pageBrand(), needs = needsList();
+    var main = brands.filter(function (b) { return BRAND_LOGOS.indexOf(slug(b.name)) >= 0; });
+    var small = brands.filter(function (b) { return main.indexOf(b) < 0; });
+    if (here) main.sort(function (a, b) { return (b.name === here) - (a.name === here); });
+    var seen = {};
+    IN_STOCK.forEach(function (p) { p.sizes.forEach(function (s) { if (/^\d+(,5)?$/.test(s.s) && sizeNum(s.s) >= 35.5) seen[s.s] = 1; }); });
+    var sizes = Object.keys(seen).sort(function (a, b) { return sizeNum(a) - sizeNum(b); });
+    var isPrice = function (x) { return /triệu/.test(x.label); };
+    var chips = function (list) { return '<div class="mn-chips">' + list.map(function (x) { return '<a href="' + x.href + '">' + esc(x.label) + "</a>"; }).join("") + "</div>"; };
+    var newest = NEW_LIST.filter(hasPhoto)[0], any = takeTurns(IN_STOCK, 3)[1], ao = CLOTHES.length ? bestOf(CLOTHES) : null;
+    return '<div class="mn-top">' +
+      (NEW_LIST.length ? '<a class="mn-hero mn-hero--new" href="shop.html?moi=1"><b>Hàng mới về</b>' + thumb(newest) + "</a>" : "") +
+      '<a class="mn-hero" href="shop.html"><b>Tất cả giày</b>' + thumb(any) + "</a>" +
+      (ao ? '<a class="mn-hero" href="' + AO_URL + '"><b>Quần áo</b>' + thumb(ao) + "</a>" : "") + "</div>" +
+      '<h2 class="mn-h">Bạn đi size mấy?</h2><div class="mn-sizes">' +
+      sizes.map(function (s) { return '<a href="' + sizeUrl(s) + '" aria-label="Giày còn size ' + esc(s) + '">' + esc(s) + "</a>"; }).join("") + "</div>" +
+      '<h2 class="mn-h">Chọn hãng</h2><div class="mn-brands">' +
+      main.map(function (b) {
+        var many = lineList(b.name).length > 1, open = many && b.name === here;
+        var inner = '<span class="mn-brand__logo">' + brandLogo(b.name, "mn-brand__mark") + "</span>" + thumb(bestOf(IN_STOCK.filter(function (p) { return p.brand === b.name; }))) + '<span class="mn-brand__name">' + esc(b.name) + (many ? I.down : "") + "</span>";
+        return many
+          ? '<button type="button" class="mn-brand" data-menu-brand aria-expanded="' + open + '">' + inner + "</button>" +
+            '<div class="mn-lines"' + (open ? "" : " hidden") + ' data-brand="' + esc(b.name) + '">' + (open ? menuLines(b.name) : "") + "</div>"
+          : '<a class="mn-brand" href="' + brandUrl(b.name) + '">' + inner + "</a>";
+      }).join("") + "</div>" +
+      (small.length ? '<div class="mn-chips mn-chips--brands">' + small.map(function (b) { return '<a href="' + brandUrl(b.name) + '">' + esc(b.name) + "</a>"; }).join("") + "</div>" : "") +
+      '<h2 class="mn-h">Tầm giá</h2>' + chips(needs.filter(isPrice)) +
+      '<h2 class="mn-h">Dành cho</h2>' + chips(needs.filter(function (x) { return !isPrice(x); })) +
+      '<h2 class="mn-h">Cần giúp?</h2><div class="m-links">' +
+      '<a href="size-guide.html">Hướng dẫn chọn size</a><a href="policy.html">Mua hàng, giao hàng &amp; đổi size</a><a href="gioi-thieu.html">Giới thiệu</a><a href="lien-he.html">Liên hệ</a></div>' +
+      '<div class="m-contact"><p style="margin:0 0 10px">Tư vấn size và chốt đơn qua Facebook (' + esc(SHOP.openHours) + ").</p>" + fbLink("Nhắn Facebook cho shop", "btn--block") + "</div>";
+  }
+  function menuLines(brand) {
+    return '<div class="ltiles">' + lineTiles(brand) + '</div><a class="mn-all" href="' + brandUrl(brand) + '">Xem tất cả giày ' + esc(brand) + I.arrow + "</a>";
+  }
+  function tabbarHtml(file) {
+    function tab(href, icon, text, extra) { return '<a class="tab" href="' + href + '"' + (href === file ? ' aria-current="page"' : "") + ">" + icon + (extra || "") + "<span>" + text + "</span></a>"; }
+    return '<nav class="tabbar" aria-label="Thanh điều hướng">' +
+      tab("index.html", I.home, "Trang chủ") +
+      (NEW_LIST.length ? tab("shop.html?moi=1", I.spark, "Mới về") : tab("shop.html", I.spark, "Hàng sẵn")) +
+      '<button type="button" class="tab tab--menu" data-menu-open="thanh_day" aria-controls="menu" aria-expanded="false"><i>' + I.grid + "</i><span>Menu</span></button>" +
+      '<a class="tab" href="' + esc(SHOP.facebookChat) + '" target="_blank" rel="noopener" data-fb data-fb-source="thanh_dieu_huong">' + I.fbc + "<span>Nhắn shop</span></a>" +
+      tab("cart.html", I.bag, "Giỏ hàng", '<em class="badge" data-cart-count hidden>0</em>') + "</nav>";
+  }
+  // Dải ngang đầu trang mẫu (điện thoại): dòng này, hãng này, rồi các hãng khác
+  function exploreStrip(p) {
+    var ao = isAo(p), out = [];
+    if (ao) out.push('<a class="xs xs--on" href="' + AO_URL + '">Quần áo khác</a>');
+    else {
+      if (p.line !== OTHER_LINE && locPage(p.brand, p.line)) out.push('<a class="xs xs--on" href="' + lineUrl(p.brand, p.line) + '">' + esc(lineTitle(p.brand, p.line)) + "</a>");
+      out.push('<a class="xs" href="' + brandUrl(p.brand) + '">Tất cả ' + esc(p.brand) + "</a>");
+    }
+    brandList().forEach(function (b) {
+      if (BRAND_LOGOS.indexOf(slug(b.name)) >= 0 && (ao || b.name !== p.brand)) out.push('<a class="xs xs--logo" href="' + brandUrl(b.name) + '">' + brandLogo(b.name, "xs__mark") + "</a>");
+    });
+    return '<nav class="xstrip" aria-label="Xem dòng và hãng khác">' + out.join("") + "</nav>";
+  }
+  // Khối "Xem thêm mẫu khác" ngay sau nút mua: cùng dòng / còn size khách vừa chọn / cùng tầm giá
+  function moreBlock(p, box) {
+    var ao = isAo(p), kind = (ao ? CLOTHES : IN_STOCK).filter(function (x) { return x.id !== p.id; });
+    var ref = p.minPrice || p.price || 0, cur = null, size = null, MAX = 10;
+    var hasLine = !ao && (LINES[p.brand] || []).length > 0 && p.line !== OTHER_LINE;
+    var line = kind.filter(function (x) { return x.brand === p.brand && (!hasLine || x.line === p.line); }).sort(rank);
+    var price = kind.filter(function (x) { return x.minPrice && Math.abs(x.minPrice - ref) <= ref * 0.15 && line.indexOf(x) < 0; });
+    function has(x) { return x.sizes.some(function (s) { return s.s === size; }); }
+    function tabs() {
+      var bySize = size ? kind.filter(has) : [];
+      return [
+        { id: "line", label: hasLine ? "Cùng dòng" : "Cùng hãng", list: line.slice(0, MAX), href: hasLine ? lineUrl(p.brand, p.line) : ao ? AO_URL : brandUrl(p.brand), all: hasLine ? lineTitle(p.brand, p.line) : ao ? "quần áo" : p.brand },
+        // Mẫu cùng dòng còn size này trước, rồi lần lượt các hãng
+        { id: "size", label: "Còn size " + size, list: line.filter(has).slice(0, 3).concat(takeTurns(bySize.filter(function (x) { return line.indexOf(x) < 0; }), MAX)).slice(0, MAX), href: ao ? AO_URL + "&size=" + encodeURIComponent(size) : size && sizeUrl(size), all: "mẫu size " + size, size: size },
+        { id: "price", label: "Cùng tầm giá", list: takeTurns(price, MAX), href: "shop.html?" + (ao ? "loai=quan-ao&" : "") + "min=" + Math.floor(ref * 0.85) + "&max=" + Math.ceil(ref * 1.15), all: "mẫu cùng tầm giá" },
+      ].filter(function (x) { return x.list.length; });
+    }
+    function draw(keep) {
+      var list = tabs();
+      if (!list.length) { box.hidden = true; return; }
+      var on = list.filter(function (x) { return x.id === cur; })[0] || list[0], old = $(".more__row", box), left = keep && old ? old.scrollLeft : 0;
+      box.innerHTML = '<h2 class="more__h">Xem thêm mẫu khác</h2><div class="more__tabs" role="group" aria-label="Lọc mẫu gợi ý">' +
+        list.map(function (x) { return '<button type="button" data-more-tab="' + x.id + '" aria-pressed="' + (x === on) + '">' + esc(x.label) + "</button>"; }).join("") + "</div>" +
+        '<div class="more__row">' + on.list.map(function (x) {
+          return '<a class="mcard" href="' + productUrl(x, on.size) + '">' + media(x) + "<b>" + esc(x.name) + "</b><span>" + (on.size ? money(itemPrice(x, on.size)) : fromPrice(x)) + "</span></a>";
+        }).join("") + '<a class="mcard mcard--all" href="' + on.href + '">' + I.arrow + "<b>Xem hết " + esc(on.all) + "</b></a></div>";
+      if (left) $(".more__row", box).scrollLeft = left;
+    }
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-more-tab]");
+      if (b) { cur = b.dataset.moreTab; draw(); var n = $('[data-more-tab="' + cur + '"]', box); if (n) n.focus({ preventScroll: true }); track("explore", { tab: cur }); }
+      else if (e.target.closest(".mcard")) track("explore_click", { id: p.id });
+    });
+    draw();
+    return function (s) { if (s === size) return; size = s; if (cur === "size" || !cur) draw(cur !== "size"); else draw(true); };
+  }
+
   function renderChrome() {
     var brands = brandList();
     var q = params().get("q") || "";
@@ -923,7 +1051,7 @@
         '<header class="hd"><div class="container hd__row">' +
         // Chế độ app: thêm nút quay lại cạnh nút menu (trang chủ không cần)
         (APP && file !== "index.html" ? '<div class="hd__left"><button type="button" class="icon-btn hd__back" data-app-back aria-label="Quay lại">' + I.left + "</button>" : "") +
-        '<button type="button" class="icon-btn hd__menu" data-menu-open aria-label="Mở menu" aria-controls="menu" aria-expanded="false">' + I.menu + "</button>" +
+        '<button type="button" class="hd__menu" data-menu-open="dau_trang" aria-controls="menu" aria-expanded="false">' + I.menu + "<span>Menu</span></button>" +
         (APP && file !== "index.html" ? "</div>" : "") +
         '<a class="logo" href="index.html" aria-label="' + esc(SHOP.name) + ' — Trang chủ"><span class="logo__img" role="img" aria-label="S&amp;LIFE Since 2021"></span></a>' +
         '<form class="search" action="shop.html" role="search" data-search>' + '<svg class="search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
@@ -946,7 +1074,6 @@
         '<div class="mega" id="mega-needs"><div class="container mega__in mega__in--needs">' +
         needs.map(function (x) { return '<a class="need" href="' + x.href + '"><b>' + esc(x.label) + "</b><span>" + esc(x.sub) + "</span></a>"; }).join("") +
         "</div></div></div>" +
-        navLink("size-guide.html", "Chọn size") + navLink("lien-he.html", "Liên hệ") +
         "</nav>" +
         '<div class="hd__icons">' +
         // Nút chia sẻ trang đang xem (app không có thanh địa chỉ): danh mục gửi link có tiêu đề + ảnh, VD "Giày Puma size 37,5"
@@ -958,28 +1085,9 @@
         // Ngăn kéo menu điện thoại
         '<div class="drawer" id="menu" aria-hidden="true"><div class="drawer__backdrop" data-menu-close></div>' +
         '<div class="drawer__panel" role="dialog" aria-modal="true" aria-label="Menu">' +
-        '<div class="drawer__head"><b>Menu</b><button type="button" class="icon-btn" data-menu-close aria-label="Đóng menu">' + I.close + "</button></div>" +
-        '<div class="drawer__body">' +
-        '<div class="drawer__title">Giày theo hãng</div>' +
-        '<div class="m-item"><div class="m-row"><a href="shop.html">Tất cả hàng sẵn</a></div></div>' +
-        (CLOTHES.length ? '<div class="m-item"><div class="m-row"><a href="' + AO_URL + '">Quần áo</a></div></div>' : "") +
-        (NEW_LIST.length ? '<div class="m-item"><div class="m-row"><a href="shop.html?moi=1">Hàng mới về</a></div></div>' : "") +
-        brands.map(function (b) {
-          var lines = lineList(b.name);
-          return '<div class="m-item"><div class="m-row"><a href="' + brandUrl(b.name) + '">' + esc(b.name) + "</a>" +
-            (lines.length > 1 ? '<button type="button" class="m-toggle" data-menu-sub aria-expanded="false" aria-label="Các dòng ' + esc(b.name) + '">' + I.chev + "</button>" : "") +
-            "</div>" +
-            (lines.length > 1 ? '<div class="m-sub">' + lines.map(function (l) {
-              return '<a href="' + lineUrl(b.name, l.name) + '">' + esc(l.name) + "</a>";
-            }).join("") + "</div>" : "") +
-            "</div>";
-        }).join("") +
-        '<div class="drawer__title">Theo nhu cầu</div><div class="m-links">' +
-        needs.map(function (x) { return '<a href="' + x.href + '">' + esc(x.label) + "</a>"; }).join("") + "</div>" +
-        '<div class="drawer__title">Hỗ trợ</div><div class="m-links">' +
-        '<a href="size-guide.html">Hướng dẫn chọn size</a><a href="policy.html">Mua hàng, giao hàng &amp; đổi size</a><a href="gioi-thieu.html">Giới thiệu</a><a href="lien-he.html">Liên hệ</a><a href="cart.html">Giỏ hàng</a></div>' +
-        '<div class="m-contact"><p style="margin:0 0 10px">Tư vấn size và chốt đơn qua Facebook (' + esc(SHOP.openHours) + ").</p>" + fbLink("Nhắn Facebook cho shop", "btn--block") + "</div>" +
-        "</div></div></div>" +
+        '<div class="drawer__head"><b>Gian hàng S&amp;LIFE</b><button type="button" class="icon-btn" data-menu-close aria-label="Đóng menu">' + I.close + "</button></div>" +
+        '<div class="drawer__body" data-menu-body></div></div></div>' + // nội dung dựng khi mở lần đầu (menuHtml): không tải ảnh menu khi chưa cần
+        (file === "anh.html" ? "" : tabbarHtml(/[?&]moi=1/.test(location.search) ? "shop.html?moi=1" : file)) +
         // Giỏ trượt
         '<div class="drawer drawer--right" id="mini" aria-hidden="true"><div class="drawer__backdrop" data-mini-close></div>' +
         '<div class="drawer__panel" role="dialog" aria-modal="true" aria-label="Giỏ hàng">' +
@@ -1038,19 +1146,34 @@
     window.addEventListener("scroll", function () { if (hd) hd.classList.toggle("is-scrolled", window.scrollY > 4); }, { passive: true });
 
     var menu = $("#menu");
+    function toggleMenu(open, source) {
+      var body = $("[data-menu-body]", menu);
+      if (open && !body.innerHTML) body.innerHTML = menuHtml();
+      openLayer(menu, open);
+      $all("[data-menu-open]").forEach(function (b) { b.setAttribute("aria-expanded", open); });
+      if (open) track("menu_open", { source: source || "" });
+    }
+    // Đang gõ chữ trên điện thoại: ẩn thanh dưới để bàn phím không đẩy thanh lên che ô nhập
+    document.addEventListener("focusin", function (e) { document.body.classList.toggle("is-typing", !!e.target.matches("input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), textarea, select")); });
+    document.addEventListener("focusout", function () { document.body.classList.remove("is-typing"); });
     function closeMegas(except) { $all("[data-mega-item].is-open").forEach(function (it) { if (it !== except) { it.classList.remove("is-open"); $(".nav__link", it).setAttribute("aria-expanded", "false"); } }); }
     document.addEventListener("click", function (e) {
       var t = e.target;
-      if (t.closest("[data-menu-open]")) { openLayer(menu, true); $("[data-menu-open]").setAttribute("aria-expanded", "true"); }
-      if (t.closest("[data-menu-close]")) { openLayer(menu, false); $("[data-menu-open]").setAttribute("aria-expanded", "false"); }
+      var mo = t.closest("[data-menu-open]");
+      if (mo) toggleMenu(true, mo.dataset.menuOpen);
+      if (t.closest("[data-menu-close]")) toggleMenu(false);
       if (t.closest("[data-mini-close]")) openLayer($("#mini"), false);
       if (t.closest("[data-app-back]")) {
         // Có trang trước trong app thì lùi lại; mở thẳng (link chia sẻ…) thì về trang chủ
         var ref = document.referrer;
         if (ref && ref.indexOf(location.origin + "/") === 0 && history.length > 1) history.back(); else location.href = "index.html";
       }
-      var sub = t.closest("[data-menu-sub]");
-      if (sub) { var it = sub.closest(".m-item"); it.classList.toggle("is-open"); sub.setAttribute("aria-expanded", it.classList.contains("is-open")); }
+      var mb = t.closest("[data-menu-brand]");
+      if (mb) { // mở các dòng của hãng ngay dưới hàng, đóng hãng đang mở
+        var show = mb.getAttribute("aria-expanded") !== "true";
+        $all("[data-menu-brand]", menu).forEach(function (x) { var on = x === mb && show, box = x.nextElementSibling; x.setAttribute("aria-expanded", on); box.hidden = !on; if (on && !box.innerHTML) box.innerHTML = menuLines(box.dataset.brand); });
+        if (show) mb.scrollIntoView({ block: "nearest", behavior: REDUCED ? "auto" : "smooth" });
+      }
       var megaBtn = t.closest("[data-mega-item] > .nav__link");
       if (megaBtn) {
         var item = megaBtn.parentNode, open = !item.classList.contains("is-open");
@@ -1066,7 +1189,7 @@
     });
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
-      if (menu && menu.classList.contains("is-open")) { openLayer(menu, false); }
+      if (menu && menu.classList.contains("is-open")) toggleMenu(false);
       var mini = $("#mini");
       if (mini && mini.classList.contains("is-open")) openLayer(mini, false);
       closeMegas();
@@ -2236,7 +2359,7 @@
     var genderPill = p.gender !== "unisex" ? pill("g", p.gender === "nam" ? "Code nam" : p.gender === "nu" ? "Code nữ" : GENDER_LABEL[p.gender]) : "";
 
     root.innerHTML =
-      '<div class="pd-top">' + crumbs(trail) + "</div>" +
+      '<div class="pd-top">' + exploreStrip(p) + crumbs(trail) + "</div>" +
       '<div class="pd">' +
       '<div class="gallery"><div class="gallery__main" data-main>' + media(p, { eager: true }) +
       '<span class="gallery__hint" hidden>' + I.zoom + "Rê chuột để phóng to · bấm để xem lớn</span></div>" +
@@ -2272,6 +2395,7 @@
           (fit ? '<div class="fit">' + I.info + "<div><b>Lưu ý form " + esc(fit.line) + ":</b> " + esc(fit.advice) + "</div></div>" : "") +
           '<div class="pd__buy2" data-buy-block>' + fbLink("Nhắn Facebook cho shop", "btn--grad", " data-fb-copy") + wishBtn(p) + "</div>") +
       '<p class="pd__call">Shop xác nhận size, phí ship và tiền cọc qua Facebook. Website không thu tiền.</p>' +
+      '<div class="more" data-more></div>' +
       '<div class="acc">' +
       "<details open><summary>" + I.shield + "Cam kết của S&amp;LIFE" + I.down.replace("<svg", '<svg class="chev"') + '</summary><div class="acc__body"><ul>' +
       (SHOP.perks || []).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div></details>" +
@@ -2387,7 +2511,9 @@
     });
 
     var priceEl = $("[data-price]", root), noteEl = $("[data-size-note]", root), sizesEl = $("[data-sizes]", root);
+    var moreSize = moreBlock(p, $("[data-more]", root));
     function markSize() {
+      if (moreSize && selected) moreSize(selected);
       $all("[data-size]", root).forEach(function (b) { var on = b.dataset.size === selected; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", on); });
       var s = p.sizes.filter(function (x) { return x.s === selected; })[0];
       priceEl.innerHTML = (s ? money(s.p || p.price) : fromPrice(p)) + (s && s.p && s.p !== p.price ? "<small>giá riêng size " + esc(s.s) + "</small>" : "");
@@ -2424,14 +2550,14 @@
     // Thanh mua dính đáy màn hình trên điện thoại
     var bar = document.createElement("div");
     bar.className = "buybar";
-    bar.innerHTML = '<div class="buybar__info"><b data-bar-price></b><small data-bar-sub></small></div>' +
+    bar.innerHTML = '<button type="button" class="tab tab--menu" data-menu-open="thanh_mua" aria-controls="menu" aria-expanded="false"><i>' + I.grid + "</i><span>Menu</span></button>" +
       (p.inStock ? fbLink("Nhắn shop", "buybar__fb", ' data-fb-copy data-fb-source="thanh_day"') +
-        '<button type="button" class="btn btn--grad buybar__add" data-bar-add aria-label="Thêm vào giỏ">' + I.bagPlus + "<span>Thêm giỏ</span></button>" : fbLink("Nhắn shop", "btn--grad", " data-fb-copy"));
+        '<button type="button" class="btn btn--grad buybar__add" data-bar-add >' + I.bagPlus + '<span>Thêm giỏ<small data-bar-sub></small></span></button>' : fbLink("Nhắn shop", "btn--grad", " data-fb-copy"));
     document.body.appendChild(bar);
     function updateBar() {
       var s = p.sizes.filter(function (x) { return x.s === selected; })[0];
-      $("[data-bar-price]", bar).innerHTML = s ? money(s.p || p.price) : fromPrice(p);
-      $("[data-bar-sub]", bar).textContent = p.inStock ? (selected ? "Size " + selected + " · " + p.name : "Chưa chọn size · " + p.name) : p.name;
+      var sub = $("[data-bar-sub]", bar);
+      if (sub) sub.innerHTML = s ? "Size " + esc(s.s) + " · " + money(s.p || p.price) : fromPrice(p);
     }
     bar.addEventListener("click", function (e) {
       if (e.target.closest("[data-bar-add]")) { if (add()) openMini(p.id + "|" + selected); }
@@ -2450,17 +2576,13 @@
     syncBar();
     markSize();
 
-    // Sản phẩm cùng dòng, cùng tầm giá, đã xem
-    var sameKind = ao ? CLOTHES : IN_STOCK;
-    var sameLine = sameKind.filter(function (x) { return x.id !== p.id && x.brand === p.brand && (ao || !hasLines || x.line === p.line); }).sort(rank).slice(0, 12);
-    var used = {}; sameLine.forEach(function (x) { used[x.id] = 1; });
-    var ref = p.minPrice || p.price || 0;
-    var samePrice = sameKind.filter(function (x) { return x.id !== p.id && !used[x.id] && x.minPrice && Math.abs(x.minPrice - ref) <= ref * 0.15; })
-      .sort(function (a, b) { return (hasPhoto(b) - hasPhoto(a)) || Math.abs(a.minPrice - ref) - Math.abs(b.minPrice - ref); }).slice(0, 12);
+    // Cuối trang: dòng khác của hãng (có ảnh), hãng khác, mẫu đã xem (mẫu cùng dòng / tầm giá nằm ở khối "Xem thêm mẫu khác")
+    var tiles = ao ? "" : lineTiles(p.brand, p.line);
+    var others = takeTurns(IN_STOCK.filter(function (x) { return x.brand !== p.brand && hasPhoto(x); }), 12);
     var rel = $("[data-related]");
     rel.innerHTML =
-      rail(!ao && hasLines && p.line !== OTHER_LINE ? "Cùng dòng " + lineTitle(p.brand, p.line) : "Cùng hãng " + p.brand, sameLine, !ao && hasLines && p.line !== OTHER_LINE ? lineUrl(p.brand, p.line) : homeUrl, "Xem tất cả") +
-      rail("Cùng tầm giá", samePrice) +
+      (tiles ? '<section class="sec"><div class="sec__head"><h2 class="sec__title">Dòng khác của ' + esc(p.brand) + '</h2></div><div class="ltiles ltiles--page">' + tiles + '</div><div class="sec__foot"><a class="sec__link" href="' + brandUrl(p.brand) + '">Xem tất cả ' + esc(p.brand) + I.arrow + "</a></div></section>" : "") +
+      rail(ao ? "Giày đang có sẵn" : "Hãng khác tại shop", others, "shop.html", "Xem tất cả giày") +
       rail("Đã xem gần đây", seenProducts(p.id).slice(0, 10));
     bindRails(rel);
     markSeen(p.id);
