@@ -1985,3 +1985,8 @@ button.sec__link svg { width: 16px; height: 16px; }
 @media (max-width: 440px) { .buybar .buybar__add svg { display: none; } .buybar .buybar__add span { text-align: center; } }
 /* Laptop thấp: ảnh lùi chiều cao để nút chuyển ảnh và ảnh nhỏ vẫn nằm trong màn hình */
 @media (min-width: 960px) { .gallery__main { width: 100%; max-height: max(420px, calc(100vh - 250px)); } }
+.gallery__ref { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+.gallery__ctl span { min-width: 60px; }
+.lightbox__thumbs { position: relative; justify-content: flex-start; } /* nhiều ảnh: căn giữa bằng lề tự động để ảnh đầu không bị khuất, vuốt được hết dãy */
+.lightbox__thumbs > :first-child { margin-left: auto; }
+.lightbox__thumbs > :last-child { margin-right: auto; }

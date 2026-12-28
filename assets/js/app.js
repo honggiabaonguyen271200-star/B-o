@@ -592,9 +592,10 @@
       window.fbq("track", PIXEL_EVENTS[name], px);
     }
   }
-  function addScript(src) {
+  function addScript(src, done) {
     var s = document.createElement("script");
     s.async = true; s.src = src;
+    if (done) s.onload = done;
     document.head.appendChild(s);
   }
   function loadAnalytics() {
@@ -2265,7 +2266,7 @@
       "modal__box--wide"
     );
   }
-  function lightbox(shots, start, alt) {
+  function lightbox(shots, start, alt, refFrom) { // refFrom: từ ảnh này trở đi là ảnh thực tế tham khảo
     var cur = start;
     var m = modal(
       '<div class="lightbox"><div class="lightbox__top"><span data-lb-count></span><button type="button" class="icon-btn" data-close aria-label="Đóng">' + I.close + "</button></div>" +
@@ -2281,8 +2282,10 @@
     function show(i) {
       cur = (i + shots.length) % shots.length;
       $("[data-lb-img]", box).src = shots[cur];
-      $("[data-lb-count]", box).textContent = (cur + 1) + " / " + shots.length;
+      $("[data-lb-count]", box).textContent = (cur + 1) + " / " + shots.length + (cur >= refFrom ? " · Ảnh tham khảo" : "");
       $all("[data-lbi]", box).forEach(function (b, j) { b.classList.toggle("is-active", j === cur); });
+      var strip = $(".lightbox__thumbs", box), on = strip && strip.children[cur];
+      if (on) strip.scrollTo({ left: on.offsetLeft - strip.clientWidth / 2 + on.clientWidth / 2, behavior: REDUCED ? "auto" : "smooth" });
     }
     box.addEventListener("click", function (e) {
       var b = e.target.closest("[data-lb]"), t = e.target.closest("[data-lbi]");
@@ -2457,7 +2460,7 @@
       "</tbody></table></div></div></section>";
 
     // Bộ ảnh: dùng danh sách có sẵn, hoặc dò dần MÃ, MÃ-2 … MÃ-12
-    var shots = [], cur = 0;
+    var shots = [], cur = 0, refFrom = Infinity;
     var thumbs = $("[data-thumbs]", root), mainBox = $("[data-main]", root), hint = $(".gallery__hint", mainBox);
     var fine = window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches;
     function mainImg() { return $(".media__img", mainBox); }
@@ -2465,6 +2468,7 @@
       if (!shots.length) return;
       cur = (i + shots.length) % shots.length;
       var img = mainImg();
+      if (!img) { $(".media", mainBox).insertAdjacentHTML("beforeend", '<img class="media__img" alt="' + esc(name) + '">'); img = mainImg(); } // mẫu chỉ có ảnh tham khảo
       if (img) { img.src = shots[cur]; img.classList.add("ok"); }
       $all("button", thumbs).forEach(function (x, j) { x.classList.toggle("is-active", j === cur); x.setAttribute("aria-current", j === cur); });
       var active = thumbs.children[cur];
@@ -2492,6 +2496,15 @@
       mainBox.insertAdjacentHTML("beforeend", '<a class="btn btn--fb btn--sm gallery__ph-cta" href="' + esc(SHOP.facebookChat) + '" target="_blank" rel="noopener" data-fb data-fb-copy>' + I.camera + "Nhắn Facebook xin ảnh thật</a>");
     }
     loadShots(p, addShot);
+    // Ảnh thực tế tham khảo (28/12, ảnh do người khác chụp, lấy từ Dewu): images/thuc-te/<MÃ>-1.webp…, xếp sau ảnh của hãng, luôn ghi rõ là ảnh tham khảo
+    if (p.code) addScript("images/thuc-te/danh-sach.js", function () {
+      var n = Math.min((window.REAL_PHOTOS || {})[p.code] || 0, MAX_SHOTS), first = shots.length;
+      if (!n) return;
+      refFrom = first;
+      for (var i = 1; i <= n; i++) addShot("images/thuc-te/" + p.code + "-" + i + ".webp");
+      if (!first) show(0);
+      $("[data-ctl]", root).insertAdjacentHTML("afterend", '<p class="gallery__ref">' + (n > 1 ? "Ảnh " + (first + 1) + " – " + (first + n) : "Ảnh " + (first + 1)) + " là ảnh thực tế để tham khảo, không phải " + (ao ? "món" : "đôi") + " của shop. Trước khi giao, shop gửi ảnh chụp đúng " + (ao ? "sản phẩm" : "đôi") + " của bạn.</p>");
+    });
     thumbs.addEventListener("click", function (e) {
       var b = e.target.closest("[data-shot]");
       if (b) show(+b.dataset.shot);
@@ -2502,7 +2515,7 @@
     });
     mainBox.addEventListener("click", function (e) {
       if (e.target.closest("a")) return;
-      if (shots.length) { mainBox.classList.remove("is-zoom"); lightbox(shots, cur, name); }
+      if (shots.length) { mainBox.classList.remove("is-zoom"); lightbox(shots, cur, name, refFrom); }
     });
     // Phóng to khi rê chuột (máy tính)
     if (fine) {
