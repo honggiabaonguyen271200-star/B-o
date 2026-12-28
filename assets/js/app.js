@@ -2375,7 +2375,9 @@
       '<div class="pd">' +
       '<div class="gallery"><div class="gallery__main" data-main>' + media(p, { eager: true }) +
       '<span class="gallery__hint" hidden>' + I.zoom + "Rê chuột để phóng to · bấm để xem lớn</span></div>" +
-      '<div class="thumbs" data-thumbs></div></div>' +
+      // Nút chuyển ảnh nằm DƯỚI ảnh, cạnh dãy ảnh nhỏ: không che mũi / gót giày (chủ shop báo 28/12)
+      '<div class="gallery__bar" data-ctl hidden><div class="thumbs" data-thumbs></div><div class="gallery__ctl">' +
+      '<button type="button" data-nav="-1" aria-label="Ảnh trước">' + I.left + '</button><span data-counter aria-live="polite"></span><button type="button" data-nav="1" aria-label="Ảnh sau">' + I.right + "</button></div></div></div>" +
       '<div class="pd__info">' +
       '<div class="pd__brand"><a href="' + homeUrl + '">' + esc(p.brand) + "</a>" +
       (p.code ? '<button type="button" class="pd__code" data-copy-code title="Sao chép mã">Mã ' + esc(p.code) + I.copy + "</button>" : "") + "</div>" +
@@ -2467,7 +2469,7 @@
       $all("button", thumbs).forEach(function (x, j) { x.classList.toggle("is-active", j === cur); x.setAttribute("aria-current", j === cur); });
       var active = thumbs.children[cur];
       if (active) thumbs.scrollTo({ left: active.offsetLeft - thumbs.clientWidth / 2 + active.clientWidth / 2, behavior: REDUCED ? "auto" : "smooth" });
-      var counter = $("[data-counter]", mainBox);
+      var counter = $("[data-counter]", root);
       if (counter) counter.textContent = (cur + 1) + " / " + shots.length;
     }
     function addShot(u) {
@@ -2479,13 +2481,10 @@
       if (shots.length < 2) return;
       if (shots.length === 2) {
         thumbs.innerHTML = '<button type="button" data-shot="0" class="is-active" aria-label="Ảnh 1"><img src="' + esc(shots[0]) + '" alt=""></button>';
-        mainBox.insertAdjacentHTML("beforeend",
-          '<button type="button" class="gallery__nav gallery__nav--prev" data-nav="-1" aria-label="Ảnh trước">' + I.left + "</button>" +
-          '<button type="button" class="gallery__nav gallery__nav--next" data-nav="1" aria-label="Ảnh sau">' + I.left + "</button>" +
-          '<span class="gallery__count" data-counter></span>');
+        $("[data-ctl]", root).hidden = false;
       }
       thumbs.insertAdjacentHTML("beforeend", '<button type="button" data-shot="' + (shots.length - 1) + '" aria-label="Ảnh ' + shots.length + '"><img src="' + esc(u) + '" alt="" loading="lazy"></button>');
-      var counter = $("[data-counter]", mainBox);
+      var counter = $("[data-counter]", root);
       if (counter) counter.textContent = (cur + 1) + " / " + shots.length;
     }
     if (!known) {
@@ -2497,9 +2496,11 @@
       var b = e.target.closest("[data-shot]");
       if (b) show(+b.dataset.shot);
     });
-    mainBox.addEventListener("click", function (e) {
+    $("[data-ctl]", root).addEventListener("click", function (e) {
       var b = e.target.closest("[data-nav]");
-      if (b) { show(cur + (+b.dataset.nav)); return; }
+      if (b) show(cur + (+b.dataset.nav));
+    });
+    mainBox.addEventListener("click", function (e) {
       if (e.target.closest("a")) return;
       if (shots.length) { mainBox.classList.remove("is-zoom"); lightbox(shots, cur, name); }
     });
@@ -2564,12 +2565,12 @@
     bar.className = "buybar";
     bar.innerHTML = '<button type="button" class="tab tab--menu" data-menu-open="thanh_mua" aria-controls="menu" aria-expanded="false"><i>' + I.grid + "</i><span>Menu</span></button>" +
       (p.inStock ? fbLink("Nhắn shop", "buybar__fb", ' data-fb-copy data-fb-source="thanh_day"') +
-        '<button type="button" class="btn btn--grad buybar__add" data-bar-add >' + I.bagPlus + '<span>Thêm giỏ<small data-bar-sub></small></span></button>' : fbLink("Nhắn shop", "btn--grad", " data-fb-copy"));
+        '<button type="button" class="btn btn--grad buybar__add" data-bar-add >' + I.bagPlus + '<span><b data-bar-label>Thêm giỏ</b><small data-bar-sub></small></span></button>' : fbLink("Nhắn shop", "btn--grad", " data-fb-copy"));
     document.body.appendChild(bar);
     function updateBar() {
       var s = p.sizes.filter(function (x) { return x.s === selected; })[0];
       var sub = $("[data-bar-sub]", bar);
-      if (sub) sub.innerHTML = s ? "Size " + esc(s.s) + " · " + money(s.p || p.price) : fromPrice(p);
+      if (sub) { sub.innerHTML = s ? money(s.p || p.price) : fromPrice(p); $("[data-bar-label]", bar).textContent = s ? "Thêm size " + s.s : "Thêm giỏ"; }
     }
     bar.addEventListener("click", function (e) {
       if (e.target.closest("[data-bar-add]")) { if (add()) openMini(p.id + "|" + selected); }

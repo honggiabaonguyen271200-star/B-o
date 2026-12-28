@@ -1963,3 +1963,25 @@ button.sec__link svg { width: 16px; height: 16px; }
   .mn-foot .tab--menu i { background: var(--ink); }
   #menu .drawer__body { padding-bottom: 40px; }
 }
+
+/* Nút chuyển ảnh (28/12, chủ shop báo mũi tên che mũi và gót giày): nằm dưới ảnh, không đè lên ảnh. Xem ảnh lớn trên điện thoại cũng vậy */
+.gallery__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.gallery__bar .thumbs { flex: 1 1 auto; min-width: 0; }
+.gallery__ctl { flex: none; display: flex; align-items: center; margin-left: auto; }
+.gallery__bar[hidden] { display: none; }
+.gallery__ctl button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); }
+.gallery__ctl button svg { width: 20px; height: 20px; }
+.gallery__ctl button:active { background: var(--mist); }
+@media (hover: hover) { .gallery__ctl button:hover { border-color: var(--c-cobalt); color: var(--c-cobalt); } }
+.gallery__ctl span { min-width: 46px; text-align: center; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 959px) {
+  .lightbox__stage { padding-bottom: 72px; }
+  .lightbox .gallery__nav { top: auto; bottom: 14px; margin: 0; }
+  .lightbox .gallery__nav--prev { left: calc(50% - 56px); }
+  .lightbox .gallery__nav--next { right: calc(50% - 56px); }
+}
+.buybar .buybar__add b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.buybar .buybar__add span { min-width: 0; }
+@media (max-width: 440px) { .buybar .buybar__add svg { display: none; } .buybar .buybar__add span { text-align: center; } }
+/* Laptop thấp: ảnh lùi chiều cao để nút chuyển ảnh và ảnh nhỏ vẫn nằm trong màn hình */
+@media (min-width: 960px) { .gallery__main { width: 100%; max-height: max(420px, calc(100vh - 250px)); } }
