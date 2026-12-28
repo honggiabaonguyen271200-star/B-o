@@ -2503,7 +2503,7 @@
       refFrom = first;
       for (var i = 1; i <= n; i++) addShot("images/thuc-te/" + p.code + "-" + i + ".webp");
       if (!first) show(0);
-      $("[data-ctl]", root).insertAdjacentHTML("afterend", '<p class="gallery__ref">' + (n > 1 ? "Ảnh " + (first + 1) + " – " + (first + n) : "Ảnh " + (first + 1)) + " là ảnh thực tế để tham khảo, không phải " + (ao ? "món" : "đôi") + " của shop. Trước khi giao, shop gửi ảnh chụp đúng " + (ao ? "sản phẩm" : "đôi") + " của bạn.</p>");
+      $("[data-ctl]", root).insertAdjacentHTML("afterend", '<p class="gallery__ref">' + (n > 1 ? "Ảnh " + (first + 1) + " – " + (first + n) : "Ảnh " + (first + 1)) + " là ảnh thực tế để tham khảo, không phải " + (ao ? "món" : "đôi") + " của shop.</p>");
     });
     thumbs.addEventListener("click", function (e) {
       var b = e.target.closest("[data-shot]");
