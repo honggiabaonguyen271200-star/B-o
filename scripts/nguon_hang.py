@@ -66,7 +66,7 @@ def gia_ban(ctv):
     """Giày và quần áo cùng một cách tính (chủ shop chốt 27/10: "giá quần áo cũng y như giày")."""
     if ctv < NGUONG:
         return ctv + PHI
-    return int(math.ceil(ctv * (1 + TY_LE) / 10.0) * 10)
+    return int(math.ceil(round(ctv * (1 + TY_LE) / 10.0, 6)) * 10)  # round: 3100 × 1,1 ra 3410,0000000000005 → dư 10k (sửa 29/12)
 
 
 def txt(v):
