@@ -20,6 +20,8 @@ Trong thư mục có các file .xlsx tải từ Google Sheet của NCC, tên fil
                  size ghi ố / lỗi, mã Nike gắn nhầm vào mẫu adidas. Khối Jordan chép lại ở cuối các trang khác là bản cũ
 Link các bảng NCC không ghi trong kho mã (kho công khai): nằm trong lịch tự động kiểm hàng.
 
+**Trang / dòng / cột bị NCC ẩn = mẫu không còn bán, không lấy** (chủ shop dặn 29/12; trước đó web lấy nhầm dòng ẩn của bảng Trung).
+
 Lấy giày và quần áo đang sẵn (bỏ hàng đang về, phụ kiện: tất, túi, mũ, Labubu…). Quần áo ghi "cat": "ao"
 trong data/products.js, size chữ (S, M, L, XL…; "S Âu" / "S Á" khi bảng ghi form Âu / Á; quần jean W30xL32). Cùng mã ở nhiều NCC: gộp size, mỗi size lấy giá
 CTV thấp nhất. Giá bán = giá CTV + PHI (dưới NGUONG) hoặc × (1 + TY_LE) làm tròn lên 10.000đ (chủ shop chốt 24/10).
@@ -167,15 +169,46 @@ def code_of(text, only_code=False):
     return code
 
 
-def read_book(path, visible_only=False):
+class Row(list):
+    """Một dòng của bảng; .an = NCC đã ẩn dòng này."""
+    an = False
+
+
+def hidden_parts(path):
+    """Tên trang → (số thứ tự các dòng ẩn, các cột ẩn tính từ 0), đọc thẳng trong file .xlsx (openpyxl đọc nhanh không cho biết)."""
+    import html
+    import zipfile
+    out = {}
+    with zipfile.ZipFile(path) as z:
+        attrs = lambda tag: dict(re.findall(r'([\w:]+)="([^"]*)"', tag))  # noqa: E731
+        rels = {t["Id"]: t["Target"] for t in map(attrs, re.findall(r"<Relationship [^>]*>", z.read("xl/_rels/workbook.xml.rels").decode("utf-8")))}
+        for tag in re.findall(r"<sheet [^>]*>", z.read("xl/workbook.xml").decode("utf-8")):
+            s = attrs(tag)
+            target = rels[s["r:id"]].lstrip("/")
+            xml = z.read(target if target.startswith("xl/") else "xl/" + target).decode("utf-8")
+            off = lambda t: t.get("hidden") in ("1", "true") or t.get("ht") in ("0", "0.0")  # noqa: E731
+            rows = {int(t["r"]) for t in map(attrs, re.findall(r"<row [^>]*>", xml)) if off(t)}
+            cols = {n for t in map(attrs, re.findall(r"<col [^>]*>", xml)) if t.get("hidden") in ("1", "true")
+                    for n in range(int(t["min"]) - 1, min(int(t["max"]), 200))}
+            out[html.unescape(s["name"])] = (rows, cols)
+    return out
+
+
+def read_book(path):
+    """Các trang ĐANG HIỆN của bảng. NCC ẩn trang / dòng / cột nào thì mẫu ở đó không còn bán (chủ shop dặn 29/12):
+    trang ẩn bỏ hẳn, cột ẩn xoá trắng, dòng ẩn gắn .an để từng kiểu bảng bỏ qua."""
     import openpyxl
     wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    hidden = hidden_parts(path)
     for ws in wb.worksheets:
-        if visible_only and ws.sheet_state != "visible":
+        if ws.sheet_state != "visible" or SKIP_TABS.search(ws.title):
             continue
-        if SKIP_TABS.search(ws.title):
-            continue
-        rows = [list(r) for r in ws.iter_rows(values_only=True)]
+        off_rows, off_cols = hidden[ws.title]
+        rows = []
+        for n, r in enumerate(ws.iter_rows(min_row=1, values_only=True), 1):
+            row = Row(None if k in off_cols else v for k, v in enumerate(r)) if off_cols else Row(r)
+            row.an = n in off_rows
+            rows.append(row)
         yield ws.title.strip(), rows
 
 
@@ -217,7 +250,7 @@ def parse_ctv(path):
                 pi = next((i for i, c in enumerate(cells) if c.upper().startswith("GIÁ")), ci + 1)
                 scols = {i: size_label(c) for i, c in enumerate(cells) if i > pi and size_label(c)}
                 continue
-            if not head or ci >= len(cells) or not cells[ci]:
+            if r.an or not head or ci >= len(cells) or not cells[ci]:
                 continue
             code = code_of(cells[ci], only_code=True)
             base = price_k(r[pi]) if pi < len(r) else None
@@ -247,8 +280,9 @@ def parse_hana(path):
                     if cur:
                         yield cur
                     cur = item("hana", tab, name, code_of(name), {})
+                    shown = not r.an  # dòng tên bị ẩn: cả khối không còn bán
                 s = size_label(size) or letter_size(size)
-                if cur and s and "đang về" not in note.lower() and "đang vè" not in note.lower():
+                if cur and s and shown and not r.an and "đang về" not in note.lower() and "đang vè" not in note.lower():
                     p = price_k(price)
                     if p:
                         cur["sizes"][s] = min(p, cur["sizes"].get(s, p))
@@ -279,7 +313,7 @@ def parse_trung(path):
                             break
                 i += 1
                 continue
-            if scols and pi is not None and cells and cells[0]:
+            if scols and pi is not None and cells and cells[0] and not rows[i].an:
                 raw = cells[0]
                 base = price_k(rows[i][pi]) if pi < len(rows[i]) else None
                 sizes = {}
@@ -314,10 +348,11 @@ def parse_thang(path):
                     if cur:
                         yield cur
                     cur = item("thang", tab, name, code_of(name), {})
+                    shown = not r.an
                     block_ok = "SẴN" in get(j + 3).upper()  # trang quần áo: tình trạng ghi một lần ở dòng tên
                 st = get(j + 3).upper()
                 s = size_label(r[j + 1] if j + 1 < len(r) else None) or letter_size(r[j + 1] if j + 1 < len(r) else None)
-                if cur and s and ("SẴN" in st if st else block_ok):
+                if cur and s and shown and not r.an and ("SẴN" in st if st else block_ok):
                     p = price_k(r[j + 2] if j + 2 < len(r) else None)
                     if p:
                         cur["sizes"][s] = min(p, cur["sizes"].get(s, p))
@@ -406,7 +441,7 @@ def parse_ncc5(path):
                 left = 0
             price = price_k(r[pi]) if pi < len(r) else None
             rec = got.setdefault(code, {"raw": raw, "name": name, "section": section, "sizes": {}})
-            if size and left > 0 and price:
+            if size and left > 0 and price and not r.an:
                 rec["sizes"][size] = min(price, rec["sizes"].get(size, price))
         for code, rec in got.items():
             kind = kind_of(rec["section"] if CLOTHES_TAB.search(rec["section"]) else "", rec["raw"])
@@ -445,7 +480,7 @@ def parse_ncc6(path):
         brand = next((b for pat, b in NCC6_BRAND if re.search(pat, tab, re.I)), None)
         for r in rows[start:]:
             cell = txt(r[1]) if len(r) > 1 else ""
-            if not cell or not txt(r[0]) or "/" not in cell:
+            if r.an or not cell or not txt(r[0]) or "/" not in cell:
                 continue
             name, code = [x.strip() for x in cell.rsplit("/", 1)]
             code = re.sub(r"\s+", "", code.upper()) if re.fullmatch(r"[A-Za-z0-9]{4,}(\s*-\s*[A-Za-z0-9]{1,4})?", code.strip()) and re.search(r"\d", code) else ""
@@ -485,7 +520,7 @@ def ncc7_qty(v):
 
 
 def parse_ncc7(path):
-    book = list(read_book(path, visible_only=True))
+    book = list(read_book(path))
     titles = {txt(rows[0][0]) for _, rows in book if rows and rows[0] and txt(rows[0][0])}
     for tab, rows in book:
         # khối của trang khác chép lại ở cuối trang (số cũ hơn): dừng ở dòng tiêu đề của trang đó
@@ -506,12 +541,14 @@ def parse_ncc7(path):
                     kind, name = (get(ci - 3) if ci >= 3 else ""), get(ci - 2)
                 price = price_k(r[ci + 1]) if ci + 1 < len(r) else None
                 on = {s: price for n, s in cols.items() if n < len(r) and ncc7_qty(r[n])}
-                if not on:
+                if not on or r.an:
                     continue
                 raw = f"Air Jordan 1 {kind.capitalize()} {name}" if kind else name
                 yield item("ncc7", tab, re.sub(r"\s+", " ", raw), ncc7_code(get(ci)), on if price else {})
             continue
         for hi, head in enumerate(rows):
+            if head.an:
+                continue
             for j, c in enumerate(head):
                 if txt(c).lower() != "giá" or j < 1:
                     continue
@@ -527,6 +564,8 @@ def parse_ncc7(path):
                 for r in rows[hi + 1:]:
                     if j < len(r) and txt(r[j]).lower() == "giá":
                         break
+                    if r.an:
+                        continue
                     get = lambda k: r[k] if k is not None and k < len(r) else None  # noqa: E731
                     if not any(ncc7_qty(get(n)) for n in stock) or not re.fullmatch(r"\d{2}([.,]5)?", txt(get(j - 1))):
                         continue
