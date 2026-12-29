@@ -8,7 +8,8 @@
 (ảnh hãng + ảnh tham khảo) không quá 12. Mẫu đã có ảnh tham khảo thì ảnh mới nối tiếp phía sau; ảnh giống ảnh đã có thì bỏ.
 Ghi images/thuc-te/danh-sach.js (trang mẫu đọc file này) và docs/anh-thuc-te-con-thieu.csv.
 Trước khi chạy PHẢI soát bằng mắt: đúng mã, đúng màu, rõ giày, không lộ mặt người, không chữ quảng cáo / logo chèn,
-không ảnh ghép, chữ trên giày không bị ngược. Cần Pillow.
+không ảnh ghép, chữ trên giày không bị ngược. Đừng tin tên file: đặt từng ảnh cạnh ảnh hãng của mã đó VÀ của các mã ở cột
+"Mã dễ nhầm" rồi mới nhận (lỗi 29/12: ảnh MR530KA nằm trong thư mục MR530SG). Không chắc thì bỏ. Cần Pillow.
 """
 import csv
 import json
@@ -19,6 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "images" / "thuc-te"
 MISSING = ROOT / "docs" / "anh-thuc-te-con-thieu.csv"
+FIRST, FIRST_N = ROOT / "docs" / "anh-thuc-te-300-mau.csv", 300  # đợt chủ shop chọn làm trước (29/12)
 MAX_REAL, MAX_SHOTS, SIDE, QUALITY, WANT = 8, 12, 900, 70, 8
 LIMIT_MB, WARN_MB = 1000, 800  # GitHub Pages: trang web khoảng 1 GB
 EXT = {".jpg", ".jpeg", ".png", ".webp"}
@@ -48,7 +50,8 @@ def add(folder, products, brand):
             print("Bỏ qua, không có mã này trên web:", d.name)
             continue
         have = shots_of(code)
-        seen, n = [dhash(Image.open(p)) for p in have], len(have)
+        own = [ROOT / "images" / "products" / f for f in brand.get(code, [])]
+        seen, n = [dhash(Image.open(p)) for p in have + own if p.exists()], len(have)
         room = min(MAX_REAL, MAX_SHOTS - len(brand.get(code, [])))
         for f in sorted(p for p in d.iterdir() if p.suffix.lower() in EXT):
             if n >= room:
@@ -65,8 +68,28 @@ def add(folder, products, brand):
     return added
 
 
+def look_alikes(products):
+    """Mã → tối đa 4 mã cùng hãng có ảnh bìa giống nhất (theo dấu vân tay của Tìm bằng hình ảnh)."""
+    try:
+        import numpy as np
+        book = json.loads((ROOT / "data" / "tim-anh.json").read_text(encoding="utf-8"))
+        rows = np.fromfile(ROOT / "data" / "tim-anh.bin", np.int8).reshape(-1, book["dim"]).astype(float)
+    except (ImportError, OSError, ValueError):
+        return {}
+    first = np.cumsum([0] + book["n"][:-1])
+    vec = rows[first] / np.linalg.norm(rows[first], axis=1, keepdims=True)
+    maker = {p["code"]: p["brand"] for p in products}
+    who = np.array([maker.get(c, "?") for c in book["codes"]])
+    out = {}
+    for i, c in enumerate(book["codes"]):
+        sim = np.where(who == who[i], vec @ vec[i], -1)
+        sim[i] = -1
+        out[c] = [book["codes"][j] for j in np.argsort(-sim)[:4] if sim[j] >= .6]
+    return out
+
+
 def write(products, brand):
-    count = {}
+    count, near = {}, look_alikes(products)
     for p in products:
         n = len(shots_of(p["code"]))
         if n:
@@ -82,13 +105,14 @@ def write(products, brand):
         have, own = count.get(p["code"], 0), len(brand.get(p["code"], []))
         lack = min(WANT, MAX_SHOTS - own) - have
         if lack > 0:
-            rows.append([p["code"], p["brand"], p["name"], len(p["sizes"]), p.get("price") or "", own, have, lack])
+            rows.append([p["code"], p["brand"], p["name"], len(p["sizes"]), p.get("price") or "", own, have, lack, " ".join(near.get(p["code"], []))])
     # Làm trước: từ 5 triệu trở xuống, nhiều size, ít ảnh
     rows.sort(key=lambda r: ((r[4] or 99999) > 5000, -r[3], r[5] + r[6]))
-    with MISSING.open("w", encoding="utf-8-sig", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["Thứ tự", "Mã", "Hãng", "Tên", "Số size còn", "Giá từ (nghìn đồng)", "Ảnh hãng", "Ảnh tham khảo đã có", "Còn thiếu"])
-        w.writerows([i] + r for i, r in enumerate(rows, 1))
+    for path, part in ((MISSING, rows), (FIRST, rows[:FIRST_N])):
+        with path.open("w", encoding="utf-8-sig", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["Thứ tự", "Mã", "Hãng", "Tên", "Số size còn", "Giá từ (nghìn đồng)", "Ảnh hãng", "Ảnh tham khảo đã có", "Còn thiếu", "Mã dễ nhầm"])
+            w.writerows([i] + r for i, r in enumerate(part, 1))
     return count, rows
 
 
