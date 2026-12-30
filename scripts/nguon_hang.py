@@ -18,6 +18,8 @@ Trong thư mục có các file .xlsx tải từ Google Sheet của NCC, tên fil
     ncc7*.xlsx   (thêm 27/12) khối cạnh nhau "tên / mã / Giá / HN / HCM / Đang về / Ghi chú"; số ở cột HN, HCM là còn, cột
                  "Đang về" bỏ. Chỉ đọc trang đang hiện (trang ẩn là bản cũ); bỏ: khối không ghi mã, size không có giá / ghi "ib",
                  size ghi ố / lỗi, mã Nike gắn nhầm vào mẫu adidas. Khối Jordan chép lại ở cuối các trang khác là bản cũ
+    ncc8*.xlsx   (thêm 30/12) khối cạnh nhau: tiêu đề "Ảnh / Size / Sẵn / Đang về / Giá / Ghi chú", các dòng size, tên + mã ở dòng CUỐI
+                 khối (cạnh ô "Tổng SL"). Lấy size có số ở cột "Sẵn"; bỏ "Đang về", ghi chú lỗi, dép YS-01 (không có mã)
 Link các bảng NCC không ghi trong kho mã (kho công khai): nằm trong lịch tự động kiểm hàng.
 
 **Trang / dòng / cột bị NCC ẩn = mẫu không còn bán, không lấy** (chủ shop dặn 29/12; trước đó web lấy nhầm dòng ẩn của bảng Trung).
@@ -588,7 +590,39 @@ def parse_ncc7(path):
                     yield item("ncc7", tab, full, code2, sizes) | {"gender_raw": full + (" (GS)" if sex and "GS" in sex.group(0) else " (W)" if sex else "")}
 
 
-PARSERS = {"ncc7": parse_ncc7, "ctv": parse_ctv, "hana": parse_hana, "trung": parse_trung, "thang": parse_thang, "ncc5": parse_ncc5, "ncc6": parse_ncc6}
+def parse_ncc8(path):
+    for tab, rows in read_book(path):
+        cols = sorted({j for r in rows for j, c in enumerate(r) if txt(c) == "Size" and j + 1 < len(r) and txt(r[j + 1]) == "Sẵn"})
+        for j in cols:  # tên j-1 (dòng CUỐI khối, cạnh ô "Tổng SL"), size j, sẵn j+1, đang về j+2, giá j+3, ghi chú j+4
+            block = []
+            for r in rows:
+                get = lambda k: r[k] if k < len(r) else None  # noqa: E731
+                if txt(get(j)) == "Size":
+                    block = []
+                elif txt(get(j)).startswith("Tổng SL"):
+                    name, by_code, last = re.sub(r"\b([A-Z]{1,2}\d{4,5}) / [A-Z]{2}\d{4}\b", r"\1", txt(r[j - 1])), {}, None  # 'B75806 / IG9030': cùng một đôi, lấy mã đầu
+                    if name and not r.an and txt(get(j + 1)) != "0":  # "Tổng SL" ghi 0: coi như hết
+                        for b in block:
+                            cell = lambda k: b[k] if k < len(b) else None  # noqa: E731
+                            s, note = size_label(cell(j)) or letter_size(cell(j)), txt(cell(j + 4))
+                            price = price_k(cell(j + 3)) or price_k(cell(j + 2))  # giá gõ lạc sang cột "Đang về" (số ≥ 100 là giá)
+                            code = bp.find_code(norm_code(note)) or ""  # ghi chú có mã khác: size đó thuộc mã trong ghi chú
+                            if code and last and code[:-1] == last[1][:-1] and int(code[-1]) == int(last[1][-1]) + 1:
+                                code, last = last[0], (last[0], code)  # kéo ô trong bảng tính: KI8482, KI8483, KI8484 → vẫn là KI8482
+                            elif code:
+                                last = (code, code)
+                            if s and price and not b.an and ncc7_qty(cell(j + 1)) and not re.search(r"(?i)(?<!\w)ố(?!\w)|flaw|lỗi", note):
+                                by_code.setdefault(code, {})[s] = price
+                        main = code_of(name)
+                        yield item("ncc8", tab, name, main, by_code.pop("", {}))
+                        for code, sizes in by_code.items():
+                            yield item("ncc8", tab, name.replace(main, code) if main else name, code, sizes)
+                    block = []
+                else:
+                    block.append(r)
+
+
+PARSERS = {"ncc8": parse_ncc8, "ncc7": parse_ncc7, "ctv": parse_ctv, "hana": parse_hana, "trung": parse_trung, "thang": parse_thang, "ncc5": parse_ncc5, "ncc6": parse_ncc6}
 PRICES = Path(__file__).resolve().parent.parent / "data" / "gia-rieng.csv"  # giá bán đặt riêng theo mã (nghìn đồng)
 
 
@@ -732,7 +766,7 @@ def merge(items, old):
                 break
         name = prev["name"] if prev else ""
         if not name:
-            for pref in ("ncc5", "trung", "thang", "hana", "ctv", "ncc6", "ncc7"):
+            for pref in ("ncc5", "trung", "thang", "hana", "ctv", "ncc6", "ncc7", "ncc8"):
                 cand = [clean_name(r, code) for s, r in rec["names"] if s == pref]
                 cand = [c for c in cand if len(c) > 3]
                 if cand:
