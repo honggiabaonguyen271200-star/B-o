@@ -15,7 +15,8 @@
   if (l) {
     var q = [], parts = l[2].split("--");
     if (/^size-/.test(parts[parts.length - 1])) q.push("size=" + parts.pop().slice(5).replace("-", "."));
-    if (parts[0]) q.unshift("brand=" + parts[0] + (parts[1] ? "&line=" + parts[1] : ""));
+    if (parts[0] === "nhu-cau") q.unshift("nhu-cau=" + parts[1]);
+    else if (parts[0]) q.unshift("brand=" + parts[0] + (parts[1] ? "&line=" + parts[1] : ""));
     location.replace(l[1] + "shop.html" + (q.length ? "?" + q.join("&") : ""));
   }
 </script>

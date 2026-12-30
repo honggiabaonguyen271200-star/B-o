@@ -198,12 +198,6 @@ p { margin: 0 0 1em; }
   .mega__col li a { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; font-size: 16px; color: var(--ink-2); }
   .mega__col li a:hover { color: var(--c-violet); }
   .mega__col li small { color: var(--muted); }
-  .mega__in--needs { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 960px; }
-  .need { display: flex; flex-direction: column; gap: 2px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r); transition: border-color .2s, background-color .2s; }
-  .need b { font-size: 15px; }
-  .need span { font-size: 13px; color: var(--muted); }
-  .need:hover { border-color: transparent; background: var(--grad-soft); }
-  .need:hover b { color: var(--c-violet); }
 }
 
 /* ---------- Ngăn kéo menu (điện thoại) ---------- */
@@ -1008,13 +1002,6 @@ body[data-page="home"] .ft { margin-top: 0; }
 .perk__ic { background: #fff; color: var(--c-violet); border: 1.5px solid var(--line); box-shadow: none; }
 
 /* Theo nhu cầu (trang chủ) */
-.needs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-@media (min-width: 900px) { .needs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } }
-.needs .need { display: flex; flex-direction: column; gap: 2px; padding: 16px 18px; border: 1.5px solid var(--line); border-radius: var(--r); transition: border-color .2s; }
-.needs .need b { font-size: 16px; }
-.needs .need span { font-size: 13.5px; color: var(--muted); }
-.needs .need:hover { border-color: var(--c-violet); }
-.needs .need:hover b { color: var(--c-violet); }
 
 /* Khối tư vấn size */
 .consult { display: grid; gap: 24px; padding: 28px; border-radius: var(--r-l); background: var(--mist); }
@@ -1261,16 +1248,6 @@ body[data-page="home"] .ft { margin-top: 0; }
 .brand-tile--all:hover, .brand-tile--all:focus-visible { background: var(--c-violet); border-color: var(--c-violet); }
 
 /* Theo nhu cầu: mỗi ô một màu đặc */
-.needs .need { border: 0; color: #fff; min-height: 96px; justify-content: flex-end; }
-.needs .need span { color: rgba(255, 255, 255, .85); }
-.needs .need:hover b { color: #fff; }
-.needs .need:nth-child(6n+1) { background: var(--c-cobalt); }
-.needs .need:nth-child(6n+2) { background: var(--c-violet); }
-.needs .need:nth-child(6n+3) { background: var(--c-berry); }
-.needs .need:nth-child(6n+4) { background: var(--c-red); }
-.needs .need:nth-child(6n+5) { background: var(--c-indigo); }
-.needs .need:nth-child(6n) { background: var(--ink); }
-.needs .need:hover { filter: brightness(1.08); }
 
 /* Dòng giày nổi bật (ô chưa có ảnh): nền nhạt theo từng màu shop */
 .line-card--text:nth-child(4n+2) { background: var(--cobalt-50); }
@@ -1301,7 +1278,6 @@ body[data-page="home"] .ft { margin-top: 0; }
     var(--ink);
 }
 /* Đủ tương phản: chữ phụ trên nền đỏ dùng trắng đặc; số mẫu ở ô nền nhạt dùng chữ mực */
-.needs .need:nth-child(6n+4) span { color: #fff; }
 .line-card--text .line-card__plain em, .line-card--text .line-card__plain small { color: var(--ink-2); }
 
 /* =========================================================
@@ -1342,26 +1318,6 @@ body[data-page="home"] .ft { margin-top: 0; }
 .line-card--text:nth-child(4n+3) { background: #EEECF4; }
 .line-card--text:nth-child(4n+3) .line-card__word span { color: var(--ink); }
 
-/* Theo nhu cầu: 3 ô loại giày màu đặc + 5 ô mức giá nền nhạt chữ màu (a.need.need--… để thắng luật nth-child của mốc 5) */
-@media (min-width: 900px) { .needs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.needs a.need { color: #fff; }
-.needs a.need span { color: #fff; opacity: .9; }
-.needs a.need:hover b { color: inherit; }
-.needs a.need.need--cobalt { background: var(--c-cobalt); }
-.needs a.need.need--berry { background: var(--c-berry); }
-.needs a.need.need--red { background: var(--c-red); }
-.needs a.need.need--red span { opacity: 1; }
-.needs a.need.need--ink { background: var(--ink); }
-.needs a.need[class*="need--t-"] { color: var(--ink); }
-.needs a.need[class*="need--t-"] span { color: var(--ink-2); opacity: 1; }
-.needs a.need.need--t-cobalt { background: var(--cobalt-50); }
-.needs a.need.need--t-cobalt b { color: var(--c-cobalt); }
-.needs a.need.need--t-red { background: var(--red-50); }
-.needs a.need.need--t-red b { color: #B2232A; }
-.needs a.need.need--t-berry { background: var(--berry-50); }
-.needs a.need.need--t-berry b { color: var(--c-berry); }
-.needs a.need.need--t-ink { background: #EEECF4; }
-.needs a.need b { font-size: 18px; }
 
 /* Chưa chắc size?: nền mực có ánh đèn màu shop (thay tím đặc) */
 .consult {
@@ -1411,11 +1367,11 @@ body[data-page="home"] .ft { margin-top: 0; }
 /* ---- Thẻ nổi nhẹ khi rê chuột ---- */
 .card { transition: transform .3s var(--ease); }
 .card__img { transition: box-shadow .3s var(--ease); }
-.brand-tile, .needs .need { transition: transform .3s var(--ease), box-shadow .3s var(--ease), background-color .2s, border-color .2s; }
+.brand-tile { transition: transform .3s var(--ease), box-shadow .3s var(--ease), background-color .2s, border-color .2s; }
 @media (hover: hover) and (pointer: fine) {
   .card:hover { transform: translateY(-6px); }
   .card:hover .card__img { box-shadow: 0 18px 36px rgba(21, 17, 43, .14); }
-  .brand-tile:hover, .needs .need:hover { transform: translateY(-5px); box-shadow: 0 16px 32px rgba(21, 17, 43, .12); }
+  .brand-tile:hover { transform: translateY(-5px); box-shadow: 0 16px 32px rgba(21, 17, 43, .12); }
   .line-card:hover { transform: translateY(-5px); }
 }
 .line-card { transition: transform .3s var(--ease); }
@@ -1990,3 +1946,65 @@ button.sec__link svg { width: 16px; height: 16px; }
 .lightbox__thumbs { position: relative; justify-content: flex-start; } /* nhiều ảnh: căn giữa bằng lề tự động để ảnh đầu không bị khuất, vuốt được hết dãy */
 .lightbox__thumbs > :first-child { margin-left: auto; }
 .lightbox__thumbs > :last-child { margin-right: auto; }
+
+/* Theo nhu cầu (30/12, chủ shop duyệt 4 nhóm): ô theo mùa + 3 nhóm ô có ảnh + hàng tầm giá. Dùng ở trang chủ (.needs), menu điện thoại, menu máy tính (.mega) */
+.nd, .nd__groups { display: grid; gap: 12px; }
+.nd__h { margin: 0 0 8px; font-family: var(--font-display); font-size: 19px; font-weight: 700; line-height: 1.15; }
+.nd__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.nd__a { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 68px; padding: 6px 8px 6px 6px; border-radius: var(--r); background: var(--mist); color: var(--ink); }
+.nd__img { flex: none; width: 60px; height: 56px; overflow: hidden; border-radius: var(--r-s); }
+.nd__img img { display: block; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
+.nd__t { display: grid; gap: 2px; min-width: 0; }
+.nd__img--more { display: none; }
+.nd__t b { text-wrap: balance; font-size: 14.5px; font-weight: 600; line-height: 1.25; }
+.nd__t small { display: none; font-size: 13px; line-height: 1.35; color: var(--ink-2); }
+.nd__a--season { min-height: 84px; padding: 8px 14px 8px 8px; background: #C4242B; color: #fff; }
+.nd__a--season .nd__img { width: 104px; height: 68px; background: #fff; }
+.nd__a--season .nd__t { padding-left: 6px; }
+.nd__a--season b { font-family: var(--font-display); font-size: 25px; font-weight: 700; line-height: 1.15; }
+.nd__a--season small { display: block; color: #fff; font-size: 14px; }
+.nd__price { display: grid; gap: 8px; }
+.nd__price > b { font-family: var(--font-display); font-size: 19px; font-weight: 700; line-height: 1.15; }
+.nd__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.nd__chips a { display: inline-flex; align-items: center; min-height: 42px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; font-size: 14.5px; font-weight: 500; }
+.coll__lead { margin: 0; max-width: 62ch; color: var(--ink-2); }
+@media (hover: hover) {
+  .nd__chips a:hover { border-color: var(--c-cobalt); color: var(--c-cobalt); }
+  .nd__a:not(.nd__a--season):hover b { color: var(--c-cobalt); }
+  .nd__a--season:hover b { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+}
+/* Trang chủ: mỗi nhóm một mảng màu đặc, ô trắng */
+.needs .nd__g { padding: 14px 12px 12px; border-radius: var(--r-l); color: #fff; background: var(--c-cobalt); }
+.needs .nd__g:nth-child(2) { background: var(--ink); }
+.needs .nd__g:nth-child(3) { background: var(--c-berry); }
+.needs .nd__h { font-size: 24px; margin: 0 2px 10px; }
+.needs .nd__a:not(.nd__a--season) { background: #fff; }
+.needs .nd__a--season { border-radius: var(--r-l); }
+@media (min-width: 900px) {
+  .needs .nd, .mega .nd { gap: 16px; }
+  .nd__groups { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .drawer .nd__groups { grid-template-columns: none; }
+  .needs .nd__list, .mega .nd__list { grid-template-columns: none; }
+  .needs .nd__a small, .mega .nd__a small { display: block; }
+  .needs .nd__g { padding: 20px 18px 18px; }
+  .needs .nd__h { font-size: 28px; margin-bottom: 14px; }
+  .needs .nd__img { width: 104px; height: 76px; }
+  .needs .nd__a { gap: 14px; padding: 6px 12px 6px 8px; }
+  .needs .nd__t b { font-size: 17px; }
+  .needs .nd__a--season { padding: 14px 24px 14px 14px; }
+  .needs .nd__a--season .nd__img { width: 190px; height: 112px; }
+  .needs .nd__a--season .nd__t { flex: 1; }
+  .needs .nd__img--more { display: block; }
+  .needs .nd__a--season b { font-size: 38px; }
+  .needs .nd__a--season small { font-size: 16px; }
+  .needs .nd__price, .mega .nd__price { grid-template-columns: auto 1fr; align-items: center; gap: 16px; }
+  /* Menu máy tính: ô theo mùa là cột đầu */
+  .mega .nd { grid-template-columns: 190px minmax(0, 1fr); padding: 22px 0 24px; max-height: calc(100vh - 150px); overflow-y: auto; }
+  .mega .nd__a--season { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 12px; padding: 10px; }
+  .mega .nd__a--season .nd__img { width: 100%; height: 100px; }
+  .mega .nd__a--season .nd__img--more:nth-of-type(3) { display: block; order: -1; }
+  .mega .nd__groups:first-child, .mega .nd__price { grid-column: 1 / -1; }
+  .mega .nd__a:not(.nd__a--season) { background: none; min-height: 62px; padding: 3px 8px 3px 3px; }
+  .mega .nd__a:not(.nd__a--season) .nd__img { width: 74px; background: var(--mist); }
+}
+@media (min-width: 900px) and (max-width: 1199px) { .needs .nd__a--season .nd__img { width: 140px; } .needs .nd__img--more:last-child { display: none; } }

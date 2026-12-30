@@ -269,7 +269,8 @@ def page_404(base):
   if (l) {
     var q = [], parts = l[2].split("--");
     if (/^size-/.test(parts[parts.length - 1])) q.push("size=" + parts.pop().slice(5).replace("-", "."));
-    if (parts[0]) q.unshift("brand=" + parts[0] + (parts[1] ? "&line=" + parts[1] : ""));
+    if (parts[0] === "nhu-cau") q.unshift("nhu-cau=" + parts[1]);
+    else if (parts[0]) q.unshift("brand=" + parts[0] + (parts[1] ? "&line=" + parts[1] : ""));
     location.replace(l[1] + "shop.html" + (q.length ? "?" + q.join("&") : ""));
   }
 </script>
@@ -342,6 +343,82 @@ def read_lines():
     return out
 
 
+def read_needs():
+    """Các ô "Theo nhu cầu" (window.NEEDS trong data/shop.js, viết kiểu JSON)."""
+    m = re.search(r"window\.NEEDS\s*=\s*(\[.*?\n\]);", (ROOT / "data" / "shop.js").read_text(encoding="utf-8"), re.S)
+    return json.loads(m.group(1)) if m else []
+
+
+def need_hit(n, p):
+    """Mẫu thuộc ô nhu cầu — giống needHit() trong app.js."""
+    if p.get("cat") == "ao":
+        return False
+    g, who, sizes = p.get("gender"), n.get("who"), [size_key(s["s"]) for s in p["sizes"]]
+    small = g == "unisex" and any(35 <= s < 39.5 for s in sizes)
+    big = g == "unisex" and any(40 <= s < 100 for s in sizes)
+    if (who == "nu" and not (g == "nu" or small)) or (who == "nam" and not (g == "nam" or big)) or (who == "doi" and not (small and big)):
+        return False
+    if (who == "tre-em" and g not in ("gs", "kid")) or (n.get("until") and g in ("gs", "kid")):
+        return False
+    t = " ".join([p.get("brand") or "", p["name"], p.get("code") or ""])
+    return not (n.get("match") and not re.search(n["match"], t, re.I)) and not (n.get("not") and re.search(n["not"], t, re.I))
+
+
+def og_tags(url, title, desc, image, iw, ih):
+    e = lambda s: html.escape(str(s), quote=True)  # noqa: E731
+    return [
+        '<meta property="og:type" content="website">',
+        '<meta property="og:site_name" content="S&amp;LIFE Sneaker">',
+        '<meta property="og:locale" content="vi_VN">',
+        '<meta property="og:url" content="%s">' % e(url),
+        '<meta property="og:title" content="%s">' % e(title),
+        '<meta property="og:description" content="%s">' % e(desc),
+        '<meta property="og:image" content="%s">' % e(image),
+        '<meta property="og:image:type" content="image/jpeg">',
+        '<meta property="og:image:width" content="%d">' % iw,
+        '<meta property="og:image:height" content="%d">' % ih,
+        '<meta property="og:image:alt" content="%s">' % e(title),
+        '<meta name="twitter:card" content="summary_large_image">',
+    ]
+
+
+def static_rows(items):
+    e = lambda s: html.escape(str(s), quote=True)  # noqa: E731
+    rows = []
+    for p in sorted(items, key=lambda x: x["name"]):
+        prices = prices_of(p)
+        price = (("từ " if max(prices) > min(prices) else "") + money(min(prices))) if prices else "liên hệ"
+        rows.append('<li><a href="sp/%s.html">%s</a> — %s · size %s</li>' % (
+            e(quote(p["id"])), e(full_name(p)), price, e(", ".join(size_text(s["s"]) for s in sorted(p["sizes"], key=lambda s: size_key(s["s"]))))))
+    return '<div data-static style="grid-column:1/-1"><ul>\n' + "\n".join(rows) + "\n</ul></div>"
+
+
+def need_pages(base, in_stock, share_imgs, share_dims, tpl):
+    """Trang theo nhu cầu sp/loc/nhu-cau--<id>.html: link gửi khách, gắn vào bài đăng (tiêu đề, mô tả, ảnh, danh sách mẫu có sẵn)."""
+    e = lambda s: html.escape(str(s), quote=True)  # noqa: E731
+    pages = {}
+    for n in read_needs():
+        items = [p for p in in_stock if need_hit(n, p)]
+        if not items:
+            continue
+        by = {p.get("code"): p for p in in_stock}
+        order = [by[c] for c in n.get("pick", []) if c in by] + items
+        imgs = [share_imgs[p.get("code") or p["id"]] for p in order if (p.get("code") or p["id"]) in share_imgs]
+        img = next((x for x in imgs if share_dims.get(x, (0, 0))[0] >= 600), imgs[0] if imgs else None)
+        iw, ih = share_dims.get(img, (1200, 1200))
+        url, title = base + "sp/loc/nhu-cau--" + n["id"] + ".html", n["title"]
+        prices = [x for p in items for x in prices_of(p)]
+        desc = n["desc"] + "." + (" Giá từ " + money(min(prices)) + "." if prices else "") + " Bấm để xem mẫu và chọn size tại S&LIFE Sneaker."
+        full = title + (", có sẵn" if "chính hãng" in title else " chính hãng, có sẵn")
+        text = from_template(tpl, 2, full + " — S&LIFE Sneaker", n["desc"] + ". Hàng chính hãng có sẵn size tại S&LIFE Sneaker. Xem size còn, giá và hỏi size qua Facebook.",
+                             url, og_tags(url, title + " có sẵn", desc, base + (img or LOGO), iw, ih), "nhu-cau=" + n["id"])
+        text = sub1(r'<div class="pd-top" data-crumbs></div>', '<div class="pd-top" data-crumbs>' + crumbs_html([("Trang chủ", "index.html"), ("Hàng sẵn", "shop.html"), (title, "")]) + "</div>", text, "data-crumbs")
+        text = sub1(r'<h1 class="coll__title" data-title>.*?</h1>', '<h1 class="coll__title" data-title>%s</h1><p class="coll__lead">%s.</p>' % (e(title), e(n["desc"])), text, "data-title")
+        text = sub1(r'<div class="grid" data-grid></div>', '<div class="grid" data-grid>' + static_rows(items) + "</div>", text, "data-grid")
+        pages["nhu-cau--" + n["id"] + ".html"] = text
+    return pages
+
+
 def category_urls(in_stock):
     """Trang hãng và trang dòng giày đang có hàng (Google tìm "giày new balance 530 có sẵn" ra đúng trang)."""
     lines, urls, seen = read_lines(), [], set()
@@ -354,7 +431,7 @@ def category_urls(in_stock):
             if u not in seen:
                 seen.add(u)
                 urls.append(u)
-    return urls
+    return urls + ["sp/loc/nhu-cau--" + n["id"] + ".html" for n in read_needs() if any(need_hit(n, p) for p in in_stock)]
 
 
 def size_text(s):
@@ -387,13 +464,7 @@ def loc_static(items, b, ln, lines):
     order = [n for n, _ in lines.get(b, [])]
     names.sort(key=lambda n: order.index(n) if n in order else 999)
     tiles = "".join('<a class="chip" href="sp/loc/%s.html">%s</a>' % (e(loc_key(b, n, None)), e(n)) for n in names) if not ln else ""
-    rows = []
-    for p, _ in sorted(items, key=lambda x: x[0]["name"]):
-        prices = prices_of(p)
-        price = (("từ " if max(prices) > min(prices) else "") + money(min(prices))) if prices else "liên hệ"
-        rows.append('<li><a href="sp/%s.html">%s</a> — %s · size %s</li>' % (
-            e(quote(p["id"])), e(full_name(p)), price, e(", ".join(size_text(s["s"]) for s in sorted(p["sizes"], key=lambda s: size_key(s["s"]))))))
-    grid = '<div data-static style="grid-column:1/-1"><ul>\n' + "\n".join(rows) + "\n</ul></div>"
+    grid = static_rows([p for p, _ in items])
     return crumbs_html(trail), tiles, grid
 
 
@@ -444,20 +515,7 @@ def filter_pages(base, in_stock, share_imgs, share_dims, tpl):
             h1 = line_title(b, ln) if ln else "Giày " + b
             tops = [n for n, _ in lines.get(b, []) if any(l2 == n for _, l2 in items)][:4]
             page_desc = h1 + " chính hãng, có sẵn size tại S&LIFE Sneaker" + (": " + ", ".join(tops) if tops and not ln else "") + ". Xem size còn, giá và hỏi size qua Facebook."
-            og = [x for x in [
-                '<meta property="og:type" content="website">',
-                '<meta property="og:site_name" content="S&amp;LIFE Sneaker">',
-                '<meta property="og:locale" content="vi_VN">',
-                '<meta property="og:url" content="%s">' % e(url),
-                '<meta property="og:title" content="%s">' % e(title),
-                '<meta property="og:description" content="%s">' % e(desc),
-                '<meta property="og:image" content="%s">' % e(base + (img or LOGO)),
-                '<meta property="og:image:type" content="image/jpeg">',
-                '<meta property="og:image:width" content="%d">' % iw,
-                '<meta property="og:image:height" content="%d">' % ih,
-                '<meta property="og:image:alt" content="%s">' % e(title),
-                '<meta name="twitter:card" content="summary_large_image">',
-            ]]
+            og = og_tags(url, title, desc, base + (img or LOGO), iw, ih)
             text = from_template(tpl, 2, h1 + " chính hãng, có sẵn — S&LIFE Sneaker", page_desc, url, og, "&".join(k + "=" + quote(v) for k, v in q))
             crumbs, tiles, grid = loc_static(items, b, ln, lines)
             text = sub1(r'<div class="pd-top" data-crumbs></div>', '<div class="pd-top" data-crumbs>' + crumbs + "</div>", text, "data-crumbs")
@@ -493,6 +551,7 @@ def filter_pages(base, in_stock, share_imgs, share_dims, tpl):
         body = '<p>Đang mở danh sách giày…</p>\n<p><a href="../../%s">%s</a></p>' % (e(target), e(title))
         pages[key + ".html"] = ("<!doctype html>\n<!-- File tự sinh bởi scripts/static_pages.py — không sửa tay. -->\n"
                                 '<html lang="vi">\n<head>\n' + "\n".join(meta) + "\n</head>\n<body>\n" + body + "\n</body>\n</html>\n")
+    pages.update(need_pages(base, in_stock, share_imgs, share_dims, tpl))
     LOC_DIR.mkdir(parents=True, exist_ok=True)
     for name, text in pages.items():
         out = LOC_DIR / name
@@ -623,6 +682,9 @@ def write_home_links(in_stock, lines):
         names = sorted(brands[b]["lines"], key=order.index)
         rows.append('<li><a href="sp/loc/%s.html">Giày %s</a>%s</li>' % (e(loc_key(b, None, None)), e(b), (": " + ", ".join(
             '<a href="sp/loc/%s.html">%s</a>' % (e(loc_key(b, n, None)), e(line_title(b, n))) for n in names)) if names else ""))
+    needs = [n for n in read_needs() if any(need_hit(n, p) for p in in_stock)]
+    if needs:
+        rows.append("<li>Theo nhu cầu: " + ", ".join('<a href="sp/loc/nhu-cau--%s.html">%s</a>' % (e(n["id"]), e(n["title"])) for n in needs) + "</li>")
     block = ('<!-- noi-dung-tinh --><nav data-static aria-label="Giày chính hãng có sẵn theo hãng"><h2>Giày chính hãng có sẵn theo hãng</h2>\n<ul>\n'
              + "\n".join(rows) + '\n</ul>\n<p><a href="shop.html">Tất cả giày có sẵn</a>'
              + (' · <a href="shop.html?loai=quan-ao">Quần áo chính hãng</a>' if any(p.get("cat") == "ao" for p in in_stock) else "")
