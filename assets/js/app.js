@@ -2327,7 +2327,7 @@
       "@context": "https://schema.org", "@type": "Product", name: p.name, sku: p.code || p.id,
       brand: { "@type": "Brand", name: p.brand }, description: desc, url: absUrl(productUrl(p)),
     };
-    if (p.code) ld.mpn = p.code;
+    if (p.code && !/^YS-01-/.test(p.code)) ld.mpn = p.code; // YS-01: mã shop tự đặt
     var ldImgs = (shotsOf(p) || []).slice(0, 6).map(absUrl);
     if (ldImgs.length) ld.image = ldImgs;
     if (lowP) {

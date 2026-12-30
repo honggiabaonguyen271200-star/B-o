@@ -200,7 +200,7 @@ def share_page(p, base, img, tpl, lines, manifest, related, days):
     shots = ["images/products/" + f for f in (manifest.get(p.get("code") or p["id"]) or [])]
     ld = {"@context": "https://schema.org", "@type": "Product", "name": p["name"], "sku": p.get("code") or p["id"],
           "brand": {"@type": "Brand", "name": p.get("brand")}, "description": desc, "url": url}
-    if p.get("code"):
+    if p.get("code") and not p["code"].startswith("YS-01-"):  # mã shop tự đặt, không phải mã hãng
         ld["mpn"] = p["code"]
     if shots:
         ld["image"] = [base + quote(s) for s in shots[:6]]
@@ -580,7 +580,7 @@ def write_feed(base, in_stock, manifest, share_imgs):
             "<g:price>%d VND</g:price>" % (min(prices) * 1000),
             "<g:condition>new</g:condition>",
             "<g:brand>%s</g:brand>" % e(p.get("brand") or "S&LIFE Sneaker"),
-        ] + (["<g:mpn>%s</g:mpn>" % e(p["code"])] if p.get("code") else ["<g:identifier_exists>no</g:identifier_exists>"]) + [
+        ] + (["<g:mpn>%s</g:mpn>" % e(p["code"])] if p.get("code") and not p["code"].startswith("YS-01-") else ["<g:identifier_exists>no</g:identifier_exists>"]) + [
             "<g:google_product_category>%d</g:google_product_category>" % (1604 if ao else 187),
             "<g:product_type>%s</g:product_type>" % e(" > ".join(x for x in (["Quần áo", p.get("brand")] if ao else ["Giày", p.get("brand"), line]) if x)),
             "<g:gender>%s</g:gender>" % g,

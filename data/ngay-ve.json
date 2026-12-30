@@ -1790,5 +1790,10 @@
 "wrs340390u": {"since":"2026-10-27","on":false},
 "wrs341740": {"since":"2026-10-24","on":true},
 "wrs341800": {"since":"","on":true},
-"ws327kb": {"since":"","on":true}
+"ws327kb": {"since":"","on":true},
+"ys-01-black": {"since":"2026-12-30","on":true},
+"ys-01-cream": {"since":"2026-12-30","on":true},
+"ys-01-fudge": {"since":"2026-12-30","on":true},
+"ys-01-grey": {"since":"2026-12-30","on":true},
+"ys-01-vanilla": {"since":"2026-12-30","on":true}
 }

@@ -19,7 +19,7 @@ Trong thư mục có các file .xlsx tải từ Google Sheet của NCC, tên fil
                  "Đang về" bỏ. Chỉ đọc trang đang hiện (trang ẩn là bản cũ); bỏ: khối không ghi mã, size không có giá / ghi "ib",
                  size ghi ố / lỗi, mã Nike gắn nhầm vào mẫu adidas. Khối Jordan chép lại ở cuối các trang khác là bản cũ
     ncc8*.xlsx   (thêm 30/12) khối cạnh nhau: tiêu đề "Ảnh / Size / Sẵn / Đang về / Giá / Ghi chú", các dòng size, tên + mã ở dòng CUỐI
-                 khối (cạnh ô "Tổng SL"). Lấy size có số ở cột "Sẵn"; bỏ "Đang về", ghi chú lỗi, dép YS-01 (không có mã)
+                 khối (cạnh ô "Tổng SL"). Lấy size có số ở cột "Sẵn"; bỏ "Đang về", ghi chú lỗi
 Link các bảng NCC không ghi trong kho mã (kho công khai): nằm trong lịch tự động kiểm hàng.
 
 **Trang / dòng / cột bị NCC ẩn = mẫu không còn bán, không lấy** (chủ shop dặn 29/12; trước đó web lấy nhầm dòng ẩn của bảng Trung).
@@ -460,6 +460,19 @@ NCC6_SHORT = [(r"^NB\b", "New Balance"), (r"^AF1\b", "Nike Air Force 1"), (r"^On
               (r"^Jordan\b", "Air Jordan")]
 
 
+# Dép YS-01 (hãng Yeezy / YZY tự làm, không phải adidas): không có mã hãng, đặt mã theo màu (chủ shop duyệt 30/12). Size các bảng ghi là UK.
+# "Nâu" / "Brown" = Fudge (đã so ảnh). Xám của Subway nhạt hơn xám bảng 8 nên không gộp; Chocolate, Flax, Onyx, Bone chưa đưa lên.
+YS01 = {"fudge": "FUDGE", "nâu": "FUDGE", "brown": "FUDGE", "black": "BLACK", "cream": "CREAM"}
+YS01_NCC8 = YS01 | {"grey": "GREY", "vanilla": "VANILLA"}
+
+
+def ys01(raw, colors=YS01):
+    """'Slide YS-01 / Fudge' / 'Dép YS-01 Nâu' / 'YZY YS-01 Brown' → 'YS-01-FUDGE'; không phải YS-01 hoặc màu khác → ''."""
+    m = re.search(r"(?i)YS-01\s*(?:/|\s)\s*(\w+)\s*$", raw)
+    color = colors.get(m.group(1).lower()) if m else None
+    return f"YS-01-{color}" if color else ""
+
+
 def parse_ncc6(path):
     for tab, rows in read_book(path):
         hi = next((i for i, r in enumerate(rows) if len(r) > 1 and txt(r[1]).upper() == "TÊN"), None)
@@ -485,7 +498,8 @@ def parse_ncc6(path):
             if r.an or not cell or not txt(r[0]) or "/" not in cell:
                 continue
             name, code = [x.strip() for x in cell.rsplit("/", 1)]
-            code = re.sub(r"\s+", "", code.upper()) if re.fullmatch(r"[A-Za-z0-9]{4,}(\s*-\s*[A-Za-z0-9]{1,4})?", code.strip()) and re.search(r"\d", code) else ""
+            slide = ys01(code)
+            code = re.sub(r"\s+", "", code.upper()) if re.fullmatch(r"[A-Za-z0-9]{4,}(\s*-\s*[A-Za-z0-9]{1,4})?", code.strip()) and re.search(r"\d", code) else slide
             for pat, full in NCC6_SHORT:
                 name = re.sub(pat, full, name, flags=re.I)
             is_ao = bool(CLOTHES.search(name)) and not SHOES_WORD.search(name)
@@ -494,7 +508,7 @@ def parse_ncc6(path):
             on = [n for n, c in enumerate(r) if n >= 3 and re.fullmatch(r"[1-9]\d*", txt(c))]
             if is_ao:
                 cols = letters
-            elif re.search(r"(?i)yeezy\s+(foam|slide)", name):  # dép Yeezy: các cột đó là size UK (dòng phụ "4uk…12uk")
+            elif slide or re.search(r"(?i)yeezy\s+(foam|slide)", name):  # dép Yeezy: các cột đó là size UK (dòng phụ "4uk…12uk")
                 cols = {n: ADIDAS_UK.get(u) for n, u in uk.items()}
             else:
                 cols = dict(eu)
@@ -562,19 +576,20 @@ def parse_ncc7(path):
                 while not name and up and j > 1 and hi - up < 14:  # khối Women / GS nằm dưới khối Men cùng mẫu
                     up -= 1
                     name = txt(rows[up][j - 2]) if j - 2 < len(rows[up]) else ""
-                code, by_code = ncc7_code(tag), {}
+                code, by_code = ncc7_code(tag) or ys01(name), {}
+                uk = code.startswith("YS-01")
                 for r in rows[hi + 1:]:
                     if j < len(r) and txt(r[j]).lower() == "giá":
                         break
                     if r.an:
                         continue
                     get = lambda k: r[k] if k is not None and k < len(r) else None  # noqa: E731
-                    if not any(ncc7_qty(get(n)) for n in stock) or not re.fullmatch(r"\d{2}([.,]5)?", txt(get(j - 1))):
+                    if not any(ncc7_qty(get(n)) for n in stock) or not (uk or re.fullmatch(r"\d{2}([.,]5)?", txt(get(j - 1)))):
                         continue
                     note, p = txt(get(note_col)), price_k(get(j))
                     if not p or re.search(r"(?i)(?<!\w)ố(?!\w)|flaw|lỗi", note):
                         continue
-                    s = size_label(get(j - 1))
+                    s = ADIDAS_UK.get(txt(get(j - 1))) if uk else size_label(get(j - 1))
                     if s:  # dép ghi size UK (4, 5…) và không có mã: bỏ
                         by_code.setdefault(code or ncc7_code(note), {})[s] = p
                 full = name
@@ -602,9 +617,12 @@ def parse_ncc8(path):
                 elif txt(get(j)).startswith("Tổng SL"):
                     name, by_code, last = re.sub(r"\b([A-Z]{1,2}\d{4,5}) / [A-Z]{2}\d{4}\b", r"\1", txt(r[j - 1])), {}, None  # 'B75806 / IG9030': cùng một đôi, lấy mã đầu
                     if name and not r.an and txt(get(j + 1)) != "0":  # "Tổng SL" ghi 0: coi như hết
+                        main = ys01(name, YS01_NCC8) or code_of(name)
                         for b in block:
                             cell = lambda k: b[k] if k < len(b) else None  # noqa: E731
                             s, note = size_label(cell(j)) or letter_size(cell(j)), txt(cell(j + 4))
+                            if main.startswith("YS-01"):
+                                s = ADIDAS_UK.get(txt(cell(j)))
                             price = price_k(cell(j + 3)) or price_k(cell(j + 2))  # giá gõ lạc sang cột "Đang về" (số ≥ 100 là giá)
                             code = bp.find_code(norm_code(note)) or ""  # ghi chú có mã khác: size đó thuộc mã trong ghi chú
                             if code and last and code[:-1] == last[1][:-1] and int(code[-1]) == int(last[1][-1]) + 1:
@@ -613,7 +631,6 @@ def parse_ncc8(path):
                                 last = (code, code)
                             if s and price and not b.an and ncc7_qty(cell(j + 1)) and not re.search(r"(?i)(?<!\w)ố(?!\w)|flaw|lỗi", note):
                                 by_code.setdefault(code, {})[s] = price
-                        main = code_of(name)
                         yield item("ncc8", tab, name, main, by_code.pop("", {}))
                         for code, sizes in by_code.items():
                             yield item("ncc8", tab, name.replace(main, code) if main else name, code, sizes)
@@ -784,6 +801,8 @@ def merge(items, old):
         detected = bp.detect(bp.BRAND_RULES, name + " " + rec["raw"], None)
         old_brand = (prev or {}).get("brand")
         brand = (old_brand if old_brand != "Khác" else None) or detected or code_brand(code) or brand or "Khác"
+        if code.startswith("YS-01-"):
+            brand = "Yeezy"
         first = brand.split()[0]
         name = re.sub(r"^Khác\s+", "", name)  # lượt trước ghép chữ "Khác" vào đầu tên
         if brand != "Khác" and not re.search(r"\b" + re.escape(first) + r"\b", name, re.I):
