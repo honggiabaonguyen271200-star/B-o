@@ -146,12 +146,16 @@ def run(redo=False):
         if book["model"] == model and rows.size == len(book["files"]) * DIM:
             old = {tuple(f): r for f, r in zip(book["files"], rows.reshape(-1, DIM))}
             real = {**{f: False for f in old}, **{tuple(f): True for f in book.get("real", [])}}
+    worn_file = Path(__file__).with_name("anh-mang-chan.txt")  # ảnh mang chân của hãng: luôn coi là ảnh ngoài đời
+    worn = {x.strip() for x in worn_file.read_text(encoding="utf-8").splitlines() if x[:1] != "#"} if worn_file.exists() else set()
     # Bỏ ảnh chụp ngoài đời: chỉ vài mẫu có, nên ảnh khách chụp tay luôn bị kéo về các mẫu đó (lỗi chủ shop báo 26/12)
     use = {}
     for c in codes:
         shots = [(f, digest(IMG / f)) for f in photos[c]]
         for s in shots:
-            if s not in real:
+            if s[0] in worn:
+                real[s] = True
+            elif s not in real:
                 real[s] = bool(lifestyle(s[0]))
         use[c] = [s for s in shots if not real[s]] or shots
     files = [s for c in codes for s in use[c]]
