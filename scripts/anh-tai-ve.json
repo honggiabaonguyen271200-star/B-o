@@ -6131,6 +6131,12 @@
   "ngay": "2026-10-19",
   "file": "GR530SO.webp"
  },
+ "GR530SP": {
+  "giong": 0.0,
+  "ngay": "2026-12-31",
+  "file": "GR530SP.webp",
+  "url": "https://nb.scene7.com/is/image/NB/gr530sp_nb_02_i?wid=1200&fmt=png-alpha"
+ },
  "GR530SR": {
   "giong": 0.712,
   "ngay": "2026-10-19",
