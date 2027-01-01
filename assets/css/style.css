@@ -1665,18 +1665,23 @@ body.has-aura::after {
 /* Ô hãng không còn dòng số mẫu: chữ tên hãng đứng giữa */
 .brand-tile__meta b { margin-top: 2px; }
 @media (prefers-reduced-motion: reduce) { .hero__card { transition: none; } }
-/* Vị trí 5 thẻ đều tính bằng left/top để thẻ trượt mượt khi đổi chỗ */
-.hero__fan .hero__card { right: auto; bottom: auto; }
-.hero__fan .hero__card--0 { width: 48%; left: 26%; top: 10%; transform: none; }
-.hero__fan .hero__card--1 { width: 34%; left: 0; top: 0; transform: rotate(-9deg); }
-.hero__fan .hero__card--2 { width: 34%; left: 66%; top: 0; transform: rotate(8deg); }
-.hero__fan .hero__card--3 { width: 30%; left: 3%; top: 61%; transform: rotate(-4deg); }
-.hero__fan .hero__card--4 { width: 30%; left: 67%; top: 61%; transform: rotate(5deg); }
+/* Vị trí 5 thẻ: cùng một cỡ gốc rồi dời / thu nhỏ bằng transform (01/01: dời bằng left/top/width làm trình duyệt
+   dàn lại trang mỗi lần đổi chỗ và bị Google tính là "xô lệch bố cục"). --x, --y tính theo cỡ thẻ gốc. */
+.hero__fan .hero__card { width: 48%; left: 0; top: 0; right: auto; bottom: auto; transform-origin: 0 0;
+  transform: translate(var(--x), var(--y)) scale(var(--s)) translate(50%, 50%) rotate(var(--r)) translate(-50%, -50%);
+  transition: transform .9s var(--ease), opacity .45s; }
+.hero__fan .hero__card--0 { --x: 54.17%; --y: 16.03%; --s: 1.0000; --r: 0deg; }
+.hero__fan .hero__card--1 { --x: 0.00%; --y: 0.00%; --s: 0.7083; --r: -9deg; }
+.hero__fan .hero__card--2 { --x: 137.50%; --y: 0.00%; --s: 0.7083; --r: 8deg; }
+.hero__fan .hero__card--3 { --x: 6.25%; --y: 97.76%; --s: 0.6250; --r: -4deg; }
+.hero__fan .hero__card--4 { --x: 139.58%; --y: 97.76%; --s: 0.6250; --r: 5deg; }
 @media (max-width: 899px) {
-  .hero__fan .hero__card--0 { width: 46%; left: 27%; top: 4%; }
-  .hero__fan .hero__card--1 { width: 35%; left: 0; top: 16%; }
-  .hero__fan .hero__card--2 { width: 35%; left: 65%; top: 16%; }
+  .hero__fan .hero__card { width: 46%; }
+  .hero__fan .hero__card--0 { --x: 58.70%; --y: 6.00%; --s: 1.0000; --r: 0deg; }
+  .hero__fan .hero__card--1 { --x: 0.00%; --y: 23.99%; --s: 0.7609; --r: -9deg; }
+  .hero__fan .hero__card--2 { --x: 141.30%; --y: 23.99%; --s: 0.7609; --r: 8deg; }
 }
+@media (prefers-reduced-motion: reduce) { .hero__fan .hero__card { transition: none; } }
 
 /* Mốc 11 (07/10): logo đầy đủ ở dòng nhỏ trên "ONLY AUTHENTIC"; tên hãng to hơn + dòng "Hơn … mẫu có sẵn" */
 .hero__kicker--logo { gap: 14px; align-items: center; line-height: 1.35; }
@@ -1725,6 +1730,11 @@ body.has-aura::after {
 /* Chỗ của đầu trang trước khi app.js dựng xong: trang tĩnh sp/ có sẵn nội dung, không bị đẩy xuống khi đầu trang hiện ra */
 #site-header { min-height: 171px; }
 @media (min-width: 1180px) { #site-header { min-height: 113px; } }
+/* Trang chủ trước khi app.js dựng xong: banner giữ sẵn chỗ (nền tối của banner), khối bên dưới chưa hiện,
+   để tiêu đề các khối không hiện ra trước rồi bị banner đẩy xuống (01/01) */
+body[data-page="home"]:not(.is-ready) .hero { min-height: calc(100vh - 171px); }
+body[data-page="home"]:not(.is-ready) .hero__ctrl, body[data-page="home"]:not(.is-ready) .hero ~ * { display: none; }
+.chiprow:has(> [data-static]) { min-height: 46px; }
 
 /* ===== Soát chất lượng bằng skill impeccable (02/12): chỉ sửa lỗi đo được, không đổi nhận diện =====
    - Tiêu đề xuống dòng cân nhau, đoạn văn không để lẻ một chữ ở dòng cuối */

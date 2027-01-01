@@ -1892,7 +1892,7 @@
     var title = wishMode ? "Yêu thích" : newMode ? "Hàng mới về" : aoMode ? "Quần áo chính hãng" : need ? need.title : line ? lineTitle(brand, line) : brand ? "Giày " + brand : state.q ? "Kết quả cho “" + state.q + "”" : "Giày chính hãng";
     var titleEl = $("[data-title]");
     titleEl.innerHTML = brand && !line ? 'Giày <span class="grad-text">' + esc(brand) + "</span>" : esc(title);
-    if (brand && !line) titleEl.insertAdjacentHTML("beforebegin", brandLogo(brand, "coll__brandlogo").replace(/role="img" aria-label="[^"]*"/, 'aria-hidden="true"'));
+    if (brand && !line && !$(".coll__brandlogo")) titleEl.insertAdjacentHTML("beforebegin", brandLogo(brand, "coll__brandlogo").replace(/role="img" aria-label="[^"]*"/, 'aria-hidden="true"'));
     document.title = title + (brand || line || need ? (/chính hãng/.test(title) ? ", có sẵn" : " chính hãng, có sẵn") : "") + " — " + SHOP.name;
     if (brand || line) {
       var tops = lineList(brand).filter(function (l) { return l.name !== OTHER_LINE; }).slice(0, 4).map(function (l) { return l.name; });
@@ -3031,7 +3031,7 @@
     renderChrome();
     fillShopInfo();
     var page = document.body.dataset.page;
-    if (page === "home") initHome();
+    if (page === "home") { try { initHome(); } finally { document.body.classList.add("is-ready"); } } // is-ready: hiện các khối dưới banner
     if (page === "shop") initShop();
     if (page === "product") initProduct();
     if (page === "cart") initCart();

@@ -519,7 +519,12 @@ def filter_pages(base, in_stock, share_imgs, share_dims, tpl):
             text = from_template(tpl, 2, h1 + " chính hãng, có sẵn — S&LIFE Sneaker", page_desc, url, og, "&".join(k + "=" + quote(v) for k, v in q))
             crumbs, tiles, grid = loc_static(items, b, ln, lines)
             text = sub1(r'<div class="pd-top" data-crumbs></div>', '<div class="pd-top" data-crumbs>' + crumbs + "</div>", text, "data-crumbs")
-            text = sub1(r'(<h1 class="coll__title" data-title>).*?</h1>', '<h1 class="coll__title" data-title>%s</h1>' % e(h1), text, "data-title")
+            # Logo hãng có sẵn trong HTML (giống app.js dựng) để tiêu đề không bị đẩy xuống khi trang chạy xong
+            logo = ""
+            if not ln and (ROOT / "images" / "brands" / (slug(b) + ".png")).exists():
+                u = "url(images/brands/%s.png)" % slug(b)
+                logo = '<span class="coll__brandlogo" style="-webkit-mask-image:%s;mask-image:%s" aria-hidden="true"></span>' % (u, u)
+            text = sub1(r'(<h1 class="coll__title" data-title>).*?</h1>', '%s<h1 class="coll__title" data-title>%s</h1>' % (logo, e(h1)), text, "data-title")
             if tiles:
                 text = sub1(r'(<nav class="chiprow" data-tiles[^>]*>)</nav>', '<nav class="chiprow" data-tiles aria-label="Chọn hãng / dòng giày"><div data-static>' + tiles + "</div></nav>", text, "data-tiles")
             text = sub1(r'<div class="grid" data-grid></div>', '<div class="grid" data-grid>' + grid + "</div>", text, "data-grid")
