@@ -42,7 +42,7 @@
   --soft: var(--mist); --bg: var(--paper); --cart: var(--c-indigo); --buy-2: var(--c-berry);
 }
 @media (min-width: 768px) { :root { --gut: 24px; } }
-@media (min-width: 1180px) { :root { --gut: 32px; --hd-h: 84px; } }
+@media (min-width: 1180px) { :root { --gut: 32px; --hd-h: 76px; } }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--hd-h) + 12px); }
@@ -173,7 +173,7 @@ p { margin: 0 0 1em; }
 .sug-chips a:hover { background: #EEE8F8; color: var(--c-violet); }
 
 @media (min-width: 1180px) {
-  .hd__row { grid-template-columns: auto minmax(220px, 420px) 1fr auto; grid-template-areas: "logo search nav icons"; column-gap: 24px; height: 84px; padding: 0 var(--gut); }
+  .hd__row { grid-template-columns: auto minmax(220px, 420px) 1fr auto; grid-template-areas: "logo search nav icons"; column-gap: 24px; height: 76px; padding: 0 var(--gut); }
   .hd__menu { display: none; }
   .logo__img { width: 62px; height: 62px; }
   .search { margin: 0; }
@@ -1619,16 +1619,14 @@ body.has-aura::after {
    Mốc 8 (02/10): logo đầu trang nét dày hơn, to hơn, màu bên trong chảy liên tục;
    dải logo hãng bỏ số; thêm logo Puma; "Hàng sẵn, mua ngay" trộn đủ các hãng.
    ========================================================= */
-/* Logo: mặt nạ hình logo (images/brand/slife-logo-header.svg: hình S và kiểu chữ gốc, hai dòng chữ phóng to), bên trong là dải ba màu shop trôi chéo */
-.logo__img { position: relative; display: block; overflow: hidden; width: 54px; height: 68px; flex: none;
-  -webkit-mask: url(../../images/brand/slife-logo-header.svg) center / contain no-repeat; mask: url(../../images/brand/slife-logo-header.svg) center / contain no-repeat; }
+/* Logo: mặt nạ hình logo (images/brand/slife-logo-mask.svg, nét đã làm dày), bên trong là dải ba màu shop trôi chéo */
+.logo__img { position: relative; display: block; overflow: hidden; width: 41px; height: 60px; flex: none;
+  -webkit-mask: url(../../images/brand/slife-logo-mask.svg) center / contain no-repeat; mask: url(../../images/brand/slife-logo-mask.svg) center / contain no-repeat; }
 .logo__img::before { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 300%;
   background: linear-gradient(180deg, #004AAD, #771CAE, #DB3137, #771CAE, #004AAD, #771CAE, #DB3137, #771CAE, #004AAD);
   animation: logoFlow 6s linear infinite; }
-/* "Since 2021": màu mực, không chạy màu, để đọc rõ ở cỡ nhỏ (chủ shop báo mờ 01/01) */
-.logo__img::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 14%; background: var(--ink); }
 @keyframes logoFlow { to { transform: translateY(-50%); } }
-@media (min-width: 1180px) { .logo__img { width: 61px; height: 76px; } }
+@media (min-width: 1180px) { .logo__img { width: 49px; height: 72px; } }
 .logo-run__item { align-items: center; }
 @media (prefers-reduced-motion: reduce) {
   .logo__img::before { animation: none; height: 100%; background: linear-gradient(160deg, #004AAD, #771CAE 50%, #DB3137); }
@@ -1730,11 +1728,11 @@ body.has-aura::after {
    Trang có <noscript> bật lại để người tắt JavaScript vẫn đọc được. */
 [data-static] { display: none; }
 /* Chỗ của đầu trang trước khi app.js dựng xong: trang tĩnh sp/ có sẵn nội dung, không bị đẩy xuống khi đầu trang hiện ra */
-#site-header { min-height: 179px; }
-@media (min-width: 1180px) { #site-header { min-height: 121px; } }
+#site-header { min-height: 171px; }
+@media (min-width: 1180px) { #site-header { min-height: 113px; } }
 /* Trang chủ trước khi app.js dựng xong: banner giữ sẵn chỗ (nền tối của banner), khối bên dưới chưa hiện,
    để tiêu đề các khối không hiện ra trước rồi bị banner đẩy xuống (01/01) */
-body[data-page="home"]:not(.is-ready) .hero { min-height: calc(100vh - 179px); }
+body[data-page="home"]:not(.is-ready) .hero { min-height: calc(100vh - 171px); }
 body[data-page="home"]:not(.is-ready) .hero__ctrl, body[data-page="home"]:not(.is-ready) .hero ~ * { display: none; }
 .chiprow:has(> [data-static]) { min-height: 46px; }
 
