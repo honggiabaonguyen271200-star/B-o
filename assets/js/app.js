@@ -881,7 +881,7 @@
         }).join("") + "</div>" +
           '<div class="mini__foot"><div class="mini__sum"><span>Tạm tính (' + cartCount(cart) + ' đôi)</span><b>' + money(cartTotal(cart)) + "</b></div>" +
           '<p class="muted" style="font-size:13px;margin:0">Shop xác nhận size, phí ship và tiền cọc qua Facebook.</p>' +
-          '<div class="row2"><a class="btn btn--ghost" href="cart.html">Xem giỏ hàng</a><a class="btn btn--grad" href="dat-hang.html" data-autofocus>Gửi yêu cầu</a></div>' +
+          '<div class="row2"><a class="btn btn--ghost" href="cart.html">Xem giỏ hàng</a><a class="btn btn--grad" href="dat-hang.html" data-autofocus>Nhắn shop</a></div>' +
           '<button type="button" class="link" data-mini-close style="justify-self:center">Tiếp tục mua sắm</button></div>'
         : '<div class="mini__empty"><p>Giỏ hàng đang trống.</p><a class="btn btn--grad" href="shop.html">Xem hàng sẵn</a></div>');
     openLayer(el, true);
@@ -1165,8 +1165,8 @@
         "</ul></div>" +
         '<div><h4>Hỗ trợ</h4><ul><li><a href="gioi-thieu.html">Giới thiệu</a></li><li><a href="policy.html#dat-hang">Cách mua hàng</a></li><li><a href="size-guide.html">Hướng dẫn chọn size</a></li><li><a href="policy.html#doi-tra">Đổi size, đổi trả</a></li><li><a href="policy.html#ship">Giao hàng, đặt cọc</a></li><li><a href="policy.html#khieu-nai">Giải quyết khiếu nại</a></li><li><a href="chinh-sach-bao-mat.html">Chính sách bảo mật</a></li><li><a href="lien-he.html">Liên hệ</a></li></ul></div>' +
         "<div><h4>Mua hàng</h4>" +
-        '<ol class="ft__steps"><li>Chọn mẫu và size còn sẵn</li><li>Gửi yêu cầu cho shop qua Facebook</li><li>Shop xác nhận size, phí ship và tiền cọc</li></ol>' +
-        '<p class="ft__note">Website không thu tiền. Số tài khoản và mức cọc shop gửi riêng trong tin nhắn.</p>' +
+        '<ol class="ft__steps"><li>Chọn mẫu và size còn sẵn</li><li>Nhắn Facebook cho shop để đặt</li><li>Shop xác nhận size, phí ship và tiền cọc</li></ol>' +
+        '<p class="ft__note">Website không nhận đặt hàng, không thu tiền. Bạn nhắn Facebook để đặt. Số tài khoản và mức cọc shop gửi riêng trong tin nhắn.</p>' +
         fbLink("Nhắn Facebook", "btn--sm ft__fb") +
         (SHOP.bctUrl ? '<a class="ft__bct" href="' + esc(SHOP.bctUrl) + '" target="_blank" rel="noopener">✓ Đã thông báo Bộ Công Thương</a>' : "") +
         "</div></div>" +
@@ -1704,7 +1704,7 @@
     // Hàng sẵn, mua ngay — ngay sau hero
     var picks = $("[data-picks]");
     if (picks) {
-      picks.innerHTML = rail("Hàng sẵn, mua ngay", mixBrands(brands, 12), "shop.html", "Xem tất cả giày sẵn size", "Còn size tại shop · mẫu tiêu biểu của từng hãng");
+      picks.innerHTML = rail("Hàng sẵn tại shop", mixBrands(brands, 12), "shop.html", "Xem tất cả giày sẵn size", "Còn size tại shop · mẫu tiêu biểu của từng hãng");
       picksMotion(picks);
       // Hàng mới về (từ 4 mẫu): ngay dưới "Hàng sẵn, mua ngay" để khách quay lại thấy mẫu mới
       if (NEW_LIST.length >= 4) {
@@ -2467,7 +2467,7 @@
         : '<div class="pd__out"><b>Tạm hết size</b><p>Mẫu này vừa hết size tại shop. Nhắn Facebook để shop tư vấn mẫu tương tự đang có sẵn.</p></div>' +
           (fit ? '<div class="fit">' + I.info + "<div><b>Lưu ý form " + esc(fit.line) + ":</b> " + esc(fit.advice) + "</div></div>" : "") +
           '<div class="pd__buy2" data-buy-block>' + fbLink("Nhắn Facebook cho shop", "btn--grad", " data-fb-copy") + wishBtn(p) + "</div>") +
-      '<p class="pd__call">Shop xác nhận size, phí ship và tiền cọc qua Facebook. Website không thu tiền.</p>' +
+      '<p class="pd__call">Shop xác nhận size, phí ship và tiền cọc qua Facebook. Website không nhận đặt hàng, không thu tiền.</p>' +
       '<div class="more" data-more></div>' +
       '<div class="acc">' +
       "<details open><summary>" + I.shield + "Cam kết của S&amp;LIFE" + I.down.replace("<svg", '<svg class="chev"') + '</summary><div class="acc__body"><ul>' +
@@ -2493,7 +2493,7 @@
       '<section class="pd-sec"><div class="pd-desc"><div><h2>Mô tả sản phẩm</h2><div class="pd-desc__text">' +
       "<p><b>" + esc(name) + "</b> là hàng chính hãng" + (p.inStock ? " đang có sẵn" : "") + " tại " + esc(SHOP.name) + "." +
       (p.code ? " Mã sản phẩm <b>" + esc(p.code) + "</b> khớp với tem " + (ao ? "mác" : "hộp") + " — bạn tra mã này trên trang chủ của " + esc(p.brand) + " sẽ ra đúng mẫu, đúng màu." : "") + "</p>" +
-      (p.inStock ? "<p>Size còn tại shop: <b>" + esc(sizeText) + "</b>. Tồn kho thay đổi trong ngày; shop xác nhận lại size khi bạn gửi yêu cầu.</p>" : "<p>Mẫu này tạm hết size tại shop. Nhắn Facebook để shop tư vấn mẫu tương tự đang có sẵn.</p>") +
+      (p.inStock ? "<p>Size còn tại shop: <b>" + esc(sizeText) + "</b>. Tồn kho thay đổi trong ngày; shop xác nhận lại size khi bạn nhắn Facebook.</p>" : "<p>Mẫu này tạm hết size tại shop. Nhắn Facebook để shop tư vấn mẫu tương tự đang có sẵn.</p>") +
       (fit ? "<p>Về form: " + esc(fit.advice) + " Còn phân vân, nhắn shop số cm chân kèm tên đôi giày đang đi vừa nhất để được tư vấn.</p>" : "") +
       (ao ? "<p><b>Bảo quản:</b> giặt theo hướng dẫn trên tem mác, lộn trái khi giặt, không dùng chất tẩy mạnh.</p><p>Shop gửi ảnh chụp thật sản phẩm trước khi giao.</p>"
         : "<p><b>Bảo quản:</b> tránh ngâm nước, không giặt máy, không dùng chất tẩy mạnh, không phơi trực tiếp dưới nắng gắt.</p><p>Shop gửi ảnh chụp thật đôi giày trước khi giao.</p>") +
@@ -2680,7 +2680,7 @@
       var cart = getCart();
       $("[data-cart-heading]").textContent = "Giỏ hàng (" + cart.length + ")";
       if (!cart.length) {
-        listEl.innerHTML = '<div class="empty"><h2>Giỏ hàng đang trống</h2><p class="muted">Chọn mẫu và size ưng ý, rồi quay lại đây để gửi yêu cầu cho shop.</p><div class="empty__actions"><a class="btn btn--grad" href="shop.html">Xem hàng sẵn</a></div></div>';
+        listEl.innerHTML = '<div class="empty"><h2>Giỏ hàng đang trống</h2><p class="muted">Chọn mẫu và size ưng ý, rồi quay lại đây để nhắn shop qua Facebook.</p><div class="empty__actions"><a class="btn btn--grad" href="shop.html">Xem hàng sẵn</a></div></div>';
         sumEl.hidden = true;
       } else {
         sumEl.hidden = false;
@@ -2769,7 +2769,7 @@
     var root = $("[data-checkout]");
     var cart = getCart();
     if (!cart.length) {
-      root.innerHTML = '<div class="empty" style="margin:30px 0;grid-column:1/-1"><h2>Giỏ hàng đang trống</h2><p class="muted">Chọn mẫu và size trước, rồi quay lại gửi yêu cầu cho shop.</p><div class="empty__actions"><a class="btn btn--grad" href="shop.html">Xem hàng sẵn</a>' + fbLink("Nhắn Facebook cho shop", "btn--ghost") + "</div></div>";
+      root.innerHTML = '<div class="empty" style="margin:30px 0;grid-column:1/-1"><h2>Giỏ hàng đang trống</h2><p class="muted">Chọn mẫu và size trước, rồi quay lại nhắn shop qua Facebook.</p><div class="empty__actions"><a class="btn btn--grad" href="shop.html">Xem hàng sẵn</a>' + fbLink("Nhắn Facebook cho shop", "btn--ghost") + "</div></div>";
       return;
     }
     var form = $("[data-req-form]"), msgEl = $("[data-req-msg]"), linkEl = $("[data-req-link]"), statusEl = $("[data-req-status]");

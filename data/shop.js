@@ -70,7 +70,7 @@ window.SHOP = {
   faq: [
     ["Làm sao biết giày chính hãng?", "Mỗi đôi có mã sản phẩm khớp với tem hộp. Bạn tra mã đó trên trang chủ của hãng sẽ ra đúng mẫu, đúng màu. Shop gửi ảnh chụp thật đôi giày trước khi giao."],
     ["Chọn size thế nào cho vừa?", "Xem lưu ý form và bảng size ngay trên trang sản phẩm. Còn phân vân, nhắn Facebook cho shop số cm chân kèm tên đôi giày đang đi vừa nhất — shop tư vấn cụ thể cho từng mẫu."],
-    ["Đặt mua như thế nào?", "Chọn mẫu và size, bấm Thêm vào giỏ rồi Gửi yêu cầu cho shop. Website soạn sẵn tin nhắn (tên mẫu, mã, size, giá) và mở Facebook của shop; bạn dán vào khung chat và gửi. Không cần tạo tài khoản."],
+    ["Đặt mua như thế nào?", "Chọn mẫu và size, bấm Thêm vào giỏ rồi Nhắn shop qua Facebook. Website không nhận đặt hàng, chỉ soạn sẵn tin nhắn (tên mẫu, mã, size, giá) và mở Facebook của shop; bạn dán vào khung chat và gửi. Không cần tạo tài khoản."],
     ["Đặt cọc và thanh toán ra sao?", "Sau khi xác nhận còn size, shop gửi số tài khoản và mức cọc qua Facebook. Website không thu tiền và không lưu thông tin thanh toán."],
     ["Giao hàng mất bao lâu, phí ship bao nhiêu?", "Shop gửi qua SPX Express hoặc Viettel Post; phí ship do đơn vị vận chuyển tính, shop báo khi xác nhận đơn. Hà Nội và TP.HCM có thể giao trong ngày."],
     ["Đổi size như thế nào?", "Đổi size trong 3 ngày kể từ khi nhận hàng, giày còn nguyên hộp, tem và chưa đi ngoài trời. Đổi theo nhu cầu thì bạn chịu phí ship; giao sai hoặc hàng lỗi đã xác nhận thì shop chịu."],
