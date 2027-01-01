@@ -19,8 +19,9 @@ Không chọn: Cloudflare Pages (tự bỏ đuôi `.html`, lệch link chuẩn �
 
 ## Tiến độ
 - [x] Cấu hình (`wrangler.jsonc`, `.assetsignore`, `_redirects`, `_headers`) và cắt file 54 MB: xong 01/01, chạy thử bằng công cụ Cloudflare trên máy đạt (trang chính, tìm bằng hình ảnh, không lộ file nội bộ).
-- [ ] Chủ shop tạo tài khoản và nối kho web (bên dưới).
-- [ ] Mua tên miền, gắn vào Cloudflare, đổi `siteUrl`, chuyển hướng địa chỉ cũ.
+- [x] Chủ shop tạo tài khoản và nối kho web: xong 01/01, địa chỉ chính https://slife-sneaker.honggiabaonguyen271200.workers.dev/
+- [x] Đổi `siteUrl`, trang `github.io` tự chuyển sang địa chỉ mới.
+- [ ] Mua tên miền, gắn vào Cloudflare, đổi `siteUrl` lần nữa.
 
 ## Chủ shop nối kho web vào Cloudflare (làm trên máy tính)
 1. Vào dash.cloudflare.com → đăng ký bằng email, xác nhận email. Gói miễn phí, không cần thẻ. Bật xác thực hai lớp.

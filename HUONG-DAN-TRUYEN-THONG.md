@@ -46,7 +46,7 @@ Website gửi cho Pixel: xem trang, xem mẫu (ViewContent), thêm giỏ (AddToC
 2. Xác minh website: chọn liên kết với Search Console (làm bước 2 trước).
 3. **Cài đặt → Vận chuyển và đổi trả**: ghi đúng cách shop đang làm (phí ship theo đơn vị vận chuyển; đổi size 3 ngày nếu còn nguyên hộp, tem).
 4. **Sản phẩm → Thêm sản phẩm → Thêm từ tệp → Tìm nạp theo lịch** (hằng ngày), đường link tệp:
-   `https://honggiabaonguyen271200-star.github.io/B-o/merchant-feed.xml` (đổi theo tên miền khi có).
+   `https://slife-sneaker.honggiabaonguyen271200.workers.dev/merchant-feed.xml` (đổi theo tên miền khi có).
 5. Danh sách tự cập nhật mỗi lần bạn cập nhật bảng hàng. Chỉ mẫu còn hàng, có ảnh mới vào danh sách — luôn gỡ mẫu đã bán trong ngày để không bị Google khoá.
 
 ## 6. Link riêng cho từng kênh (dán đúng link vào đúng chỗ)
@@ -56,27 +56,27 @@ Gửi link một mẫu cụ thể thì thêm đuôi kênh vào sau link mẫu, V
 
 | Dán ở đâu | Link |
 | --- | --- |
-| TikTok — link bio (khi đủ điều kiện) | `https://honggiabaonguyen271200-star.github.io/B-o/?utm_source=tiktok&utm_medium=social&utm_campaign=bio` |
-| TikTok — bình luận ghim dưới video | `https://honggiabaonguyen271200-star.github.io/B-o/?utm_source=tiktok&utm_medium=social&utm_campaign=video` |
-| Instagram s.life_sneakers — bio | `https://honggiabaonguyen271200-star.github.io/B-o/?utm_source=instagram&utm_medium=social&utm_campaign=bio` |
-| Instagram s.life_sneakers — sticker link Story | `https://honggiabaonguyen271200-star.github.io/B-o/?utm_source=instagram&utm_medium=social&utm_campaign=story` |
-| Instagram s.life_garment — bio | `https://honggiabaonguyen271200-star.github.io/B-o/?utm_source=instagram_garment&utm_medium=social&utm_campaign=bio` |
-| Facebook cá nhân — giới thiệu, bài ghim | `https://honggiabaonguyen271200-star.github.io/B-o/?utm_source=facebook&utm_medium=social&utm_campaign=ca_nhan` |
-| Facebook Page S&LIFE Sneaker — ô website, caption | `https://honggiabaonguyen271200-star.github.io/B-o/?utm_source=facebook_page&utm_medium=social&utm_campaign=page` |
-| Nhóm Facebook — bài đăng, bình luận | `https://honggiabaonguyen271200-star.github.io/B-o/?utm_source=facebook_group&utm_medium=social&utm_campaign=nhom` |
-| Threads — trang cá nhân | `https://honggiabaonguyen271200-star.github.io/B-o/?utm_source=threads&utm_medium=social&utm_campaign=bio` |
-| Messenger — câu trả lời nhanh | `https://honggiabaonguyen271200-star.github.io/B-o/?utm_source=messenger&utm_medium=chat&utm_campaign=tra_loi_nhanh` |
-| Zalo | `https://honggiabaonguyen271200-star.github.io/B-o/?utm_source=zalo&utm_medium=chat&utm_campaign=tin_nhan` |
-| Tin nhắn báo khách cũ | `https://honggiabaonguyen271200-star.github.io/B-o/?utm_source=messenger&utm_medium=chat&utm_campaign=khach_cu` |
-| Creator / KOC (mỗi người một tên) | `https://honggiabaonguyen271200-star.github.io/B-o/?utm_source=creator&utm_medium=koc&utm_campaign=TEN-NGUOI` |
+| TikTok — link bio (khi đủ điều kiện) | `https://slife-sneaker.honggiabaonguyen271200.workers.dev/?utm_source=tiktok&utm_medium=social&utm_campaign=bio` |
+| TikTok — bình luận ghim dưới video | `https://slife-sneaker.honggiabaonguyen271200.workers.dev/?utm_source=tiktok&utm_medium=social&utm_campaign=video` |
+| Instagram s.life_sneakers — bio | `https://slife-sneaker.honggiabaonguyen271200.workers.dev/?utm_source=instagram&utm_medium=social&utm_campaign=bio` |
+| Instagram s.life_sneakers — sticker link Story | `https://slife-sneaker.honggiabaonguyen271200.workers.dev/?utm_source=instagram&utm_medium=social&utm_campaign=story` |
+| Instagram s.life_garment — bio | `https://slife-sneaker.honggiabaonguyen271200.workers.dev/?utm_source=instagram_garment&utm_medium=social&utm_campaign=bio` |
+| Facebook cá nhân — giới thiệu, bài ghim | `https://slife-sneaker.honggiabaonguyen271200.workers.dev/?utm_source=facebook&utm_medium=social&utm_campaign=ca_nhan` |
+| Facebook Page S&LIFE Sneaker — ô website, caption | `https://slife-sneaker.honggiabaonguyen271200.workers.dev/?utm_source=facebook_page&utm_medium=social&utm_campaign=page` |
+| Nhóm Facebook — bài đăng, bình luận | `https://slife-sneaker.honggiabaonguyen271200.workers.dev/?utm_source=facebook_group&utm_medium=social&utm_campaign=nhom` |
+| Threads — trang cá nhân | `https://slife-sneaker.honggiabaonguyen271200.workers.dev/?utm_source=threads&utm_medium=social&utm_campaign=bio` |
+| Messenger — câu trả lời nhanh | `https://slife-sneaker.honggiabaonguyen271200.workers.dev/?utm_source=messenger&utm_medium=chat&utm_campaign=tra_loi_nhanh` |
+| Zalo | `https://slife-sneaker.honggiabaonguyen271200.workers.dev/?utm_source=zalo&utm_medium=chat&utm_campaign=tin_nhan` |
+| Tin nhắn báo khách cũ | `https://slife-sneaker.honggiabaonguyen271200.workers.dev/?utm_source=messenger&utm_medium=chat&utm_campaign=khach_cu` |
+| Creator / KOC (mỗi người một tên) | `https://slife-sneaker.honggiabaonguyen271200.workers.dev/?utm_source=creator&utm_medium=koc&utm_campaign=TEN-NGUOI` |
 | Mã QR trên thẻ cảm ơn, tem hộp | đã có sẵn trong `docs/truyen-thong/qr-the-cam-on.png` (in) và `.svg` (thiết kế) |
 
-Khi có tên miền: thay phần `https://honggiabaonguyen271200-star.github.io/B-o/` bằng tên miền mới, nhờ trợ lý tạo lại mã QR
-(`siteUrl` trong `data/shop.js`). Link cũ vẫn mở được vì GitHub tự chuyển sang tên miền mới.
+Khi có tên miền: thay phần `https://slife-sneaker.honggiabaonguyen271200.workers.dev/` bằng tên miền mới, nhờ trợ lý tạo lại mã QR
+(`siteUrl` trong `data/shop.js`). Link `github.io` cũ đã gửi khách vẫn mở được: trang tự chuyển sang địa chỉ mới.
 
 ## 7. Trang "Hàng mới về"
 
 Mỗi lần cập nhật bảng hàng, mẫu mới (hoặc mẫu hết rồi có lại) được ghi ngày vào `data/ngay-ve.json`.
 Trong 14 ngày, mẫu đó có nhãn **Mới về**, nằm ở trang `shop.html?moi=1`; menu có mục **Mới về** khi có mẫu mới,
 trang chủ có khối "Hàng mới về" khi có từ 4 mẫu. Link mời khách xem mỗi tuần:
-`https://honggiabaonguyen271200-star.github.io/B-o/shop.html?moi=1&utm_source=facebook&utm_medium=social&utm_campaign=hang_moi`
+`https://slife-sneaker.honggiabaonguyen271200.workers.dev/shop.html?moi=1&utm_source=facebook&utm_medium=social&utm_campaign=hang_moi`

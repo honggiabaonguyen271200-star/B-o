@@ -48,7 +48,7 @@ window.SHOP = {
   bctUrl: "",              // Link hồ sơ "Đã thông báo Bộ Công Thương" trên online.gov.vn
 
   // --- Website ---
-  siteUrl: "https://honggiabaonguyen271200-star.github.io/B-o/", // đổi thành tên miền .vn khi có
+  siteUrl: "https://slife-sneaker.honggiabaonguyen271200.workers.dev/", // ĐỊA CHỈ WEB — khai báo ở đúng một chỗ này. Đổi tên miền: sửa dòng này rồi chạy python scripts/static_pages.py
   // Sổ yêu cầu (không bắt buộc): link Web app của Google Apps Script, xem HUONG-DAN-DON-HANG.md. Để trống vẫn gửi qua Facebook bình thường.
   orderEndpoint: "",
   // Đo lượt xem và hành trình mua (không bắt buộc): mã Google Analytics 4 dạng "G-XXXXXXX". Để trống thì không gửi dữ liệu đi đâu.

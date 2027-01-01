@@ -25,7 +25,7 @@ Mỗi thay đổi đều đi theo 5 bước:
 | 2. Duyệt | Agent sẽ hỏi phép chạy lệnh / sửa file. Đọc qua, bấm **Accept / Run**. Thấy lạ thì bấm **Reject** và hỏi lại. |
 | 3. Xem kết quả | Sang trình duyệt nhấn **F5**. Xem cả dạng điện thoại: nhấn **F12** → **Ctrl + Shift + M**. |
 | 4. Lưu lên GitHub | Nói với agent: *"Commit và push các thay đổi lên GitHub với mô tả tiếng Việt."* — hoặc tự làm ở mục C. |
-| 5. Kiểm tra web thật | 1–2 phút sau mở https://honggiabaonguyen271200-star.github.io/B-o/ (sau khi đã bật GitHub Pages — mục D1). |
+| 5. Kiểm tra web thật | 1–2 phút sau mở https://slife-sneaker.honggiabaonguyen271200.workers.dev/ (Cloudflare tự cập nhật sau mỗi lần đẩy lên GitHub). |
 
 **Câu mở đầu mỗi cuộc trò chuyện mới với Agent:**
 
@@ -49,8 +49,8 @@ Trước khi sửa, pull code mới nhất. Sửa xong thì chạy thử và bá
 
 ## D. Danh sách việc để hoàn thiện website (làm theo thứ tự)
 
-### D1. Bật GitHub Pages — có link gửi khách (làm 1 lần, trên trình duyệt)
-https://github.com/honggiabaonguyen271200-star/B-o/settings/pages → **Source: Deploy from a branch** → nhánh `claude/shoe-shop-website-3dln52`, thư mục **/ (root)** → **Save**.
+### D1. Chỗ chứa web: đã xong
+Web chạy trên Cloudflare, tự cập nhật khi đẩy lên GitHub. Giữ nguyên GitHub Pages để link cũ tự chuyển sang địa chỉ mới.
 
 ### D2. Điền thông tin shop
 Dán vào Agent (sửa phần trong ngoặc):
@@ -160,7 +160,7 @@ Chỉ làm khi G2 đạt hết **và chủ shop đồng ý**. Nhờ Claude hoặ
 
 ```
 Gộp nhánh thiet-ke-moi vào nhánh claude/shoe-shop-website-3dln52 (merge, không rebase, không force push), push lên GitHub.
-Đợi 2 phút rồi mở https://honggiabaonguyen271200-star.github.io/B-o/ kiểm tra lại danh sách G2.
+Đợi 2 phút rồi mở https://slife-sneaker.honggiabaonguyen271200.workers.dev/ kiểm tra lại danh sách G2.
 ```
 
 **Lỡ thấy lỗi sau khi lên web thật:** nhắn Agent *"Hoàn tác commit gộp thiet-ke-moi bằng git revert -m 1 rồi push."* — web quay về bản cũ, không mất gì.

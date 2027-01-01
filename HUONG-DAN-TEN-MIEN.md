@@ -21,29 +21,19 @@ Danh sách việc cần làm để website "chuẩn chỉnh" — đúng luật, 
 
 ## 3. Tên miền .vn
 
-> **Lưu ý 01/01/2027:** mua tên miền thì làm được ngay (bước 1, 2), nhưng **chưa làm bước 3–7** (trỏ về GitHub). GitHub Pages không cho dùng làm web bán hàng, shop đang chờ duyệt chuyển chỗ chứa: `docs/phuong-an-chuyen-cho-chua-web.md`.
+> Web đã chạy trên Cloudflare từ 01/01/2027. Mua tên miền xong thì trỏ về Cloudflare, không trỏ về GitHub.
 
 1. **Chọn tên**: ngắn, dễ đọc qua điện thoại, VD `slifesneakers.vn`, `slife.vn`, `slifesneakers.com.vn`. Tránh dấu gạch ngang và chữ dễ nhầm.
 2. **Mua tại nhà đăng ký được VNNIC công nhận** (VD: Mắt Bão, PA Việt Nam, Nhân Hòa, iNET, Tenten…). Tra tên còn trống và danh sách nhà đăng ký tại https://vnnic.vn.
    - Cá nhân đăng ký được, cần CCCD; chủ tên miền phải **xác thực thông tin** theo hướng dẫn của nhà đăng ký.
    - Nên đăng ký bằng **tên và thông tin thật của chủ shop**, bật tự động gia hạn, lưu lại tài khoản quản lý tên miền.
    - Chi phí: phí đăng ký năm đầu + phí duy trì hằng năm, thường vài trăm nghìn đến khoảng 1 triệu đồng/năm tuỳ đuôi và nhà đăng ký.
-3. **Xác minh tên miền với GitHub trước** (để không ai khác gắn được tên miền của bạn vào web của họ): GitHub → ảnh đại diện → **Settings → Pages → Add a domain** → nhập tên miền → GitHub đưa một bản ghi **TXT** → thêm bản ghi đó trong trang quản lý DNS của nhà đăng ký → quay lại bấm **Verify**.
-4. **Trỏ tên miền về website** (trong trang quản lý DNS của nhà đăng ký; xoá các bản ghi A / CNAME mặc định của nhà đăng ký cho `@` và `www` nếu có):
+3. **Thêm tên miền vào Cloudflare**: vào dash.cloudflare.com, thêm tên miền (gói miễn phí). Cloudflare đưa 2 địa chỉ **nameserver**.
+4. Vào trang quản lý tên miền ở nhà đăng ký, **đổi nameserver** sang 2 địa chỉ đó. Chờ Cloudflare báo tên miền đã hoạt động (vài giờ, có khi 1 ngày).
+5. Cloudflare → **Workers & Pages** → `slife-sneaker` → phần tên miền (Domains) → thêm tên miền vừa mua.
+6. **Báo tên miền cho trợ lý** để đổi `siteUrl` trong `data/shop.js` (chỗ khai báo duy nhất), chạy `python scripts/static_pages.py`, tạo lại mã QR và bảng link từng kênh, chuyển link `workers.dev` sang tên miền mới.
 
-   | Loại | Tên (Host) | Giá trị |
-   | --- | --- | --- |
-   | A | @ | 185.199.108.153 |
-   | A | @ | 185.199.109.153 |
-   | A | @ | 185.199.110.153 |
-   | A | @ | 185.199.111.153 |
-   | CNAME | www | honggiabaonguyen271200-star.github.io |
-
-5. **Chờ tên miền "thông"** (vài phút đến vài giờ). Kiểm tra: vào https://dnschecker.org, gõ tên miền, chọn loại **A** → thấy các số `185.199.…` ở hầu hết các nước là đã trỏ đúng (gõ tên miền trên trình duyệt lúc này thấy trang báo lỗi của GitHub hoặc cảnh báo bảo mật là bình thường). Còn thấy số khác, hoặc trang quảng cáo của nhà đăng ký, là chưa thông. **Chưa thấy thì chưa làm bước 6** — làm sớm thì link cũ tự chuyển sang tên miền chưa chạy, khách vào không được.
-6. GitHub → repo **B-o** → **Settings → Pages → Custom domain**: nhập tên miền, **Save**. Đợi dấu tích xanh "DNS check successful", rồi tích **Enforce HTTPS** (ổ khoá bảo mật; nếu ô này mờ thì chờ thêm, GitHub đang cấp chứng chỉ, có thể đến 24 giờ).
-7. **Báo tên miền cho trợ lý** để: đổi `siteUrl` trong `data/shop.js` rồi chạy `python scripts/static_pages.py` (tự đổi link chia sẻ `sp/`, `sitemap.xml`, `robots.txt`, `merchant-feed.xml`, ảnh xem trước, link chuẩn ở mọi trang), tạo lại mã QR (`docs/truyen-thong/`), cập nhật bảng link riêng từng kênh (`HUONG-DAN-TRUYEN-THONG.md`). File `CNAME` do GitHub tự thêm ở bước 6 — **pull về trước khi sửa tiếp**, đừng xoá file này.
-
-**Link cũ có hỏng không?** Không: link `…github.io/B-o/…` đã gửi khách, đã đăng Facebook vẫn mở được, GitHub tự chuyển sang tên miền mới. Hai thứ không tự chuyển: giỏ hàng khách đang để dở trên link cũ (lưu theo từng địa chỉ web), và biểu tượng app trên điện thoại của bạn — xoá biểu tượng cũ, cài lại từ tên miền mới.
+**Link cũ có hỏng không?** Link `github.io` đã gửi khách tự chuyển sang đúng trang ở địa chỉ mới. Giỏ hàng khách để dở và biểu tượng app trên điện thoại không chuyển theo: xoá biểu tượng cũ, cài lại từ địa chỉ mới.
 
 ## 4. Sau khi có tên miền
 
@@ -55,5 +45,5 @@ Danh sách việc cần làm để website "chuẩn chỉnh" — đúng luật, 
 
 ## 5. Khi nào nên chuyển sang nền tảng bán hàng (Haravan, Sapo…)?
 
-Website hiện tại chạy miễn phí trên GitHub Pages, đơn chốt qua Facebook — phù hợp khi đơn còn vừa phải và tồn kho quản lý bằng Google Sheet.
+Website hiện tại chạy miễn phí trên Cloudflare, đơn chốt qua Facebook — phù hợp khi đơn còn vừa phải và tồn kho quản lý bằng Google Sheet.
 Nên cân nhắc nền tảng trả phí (N&N Shoes Shop đang dùng Haravan) khi cần: thanh toán online tự động, trừ tồn kho tự động, kết nối đơn vị vận chuyển, nhiều nhân viên cùng quản lý đơn.

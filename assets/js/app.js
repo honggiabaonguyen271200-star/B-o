@@ -2995,7 +2995,7 @@
      Mỗi lần mở trang / quay lại app: hỏi máy chủ ngày đăng bản mới nhất (HEAD, vài trăm byte). Có bản mới thì tải mới các file dùng chung,
      file nào đổi thật thì tải lại trang một lần — chỉ khi khách chưa bắt đầu xem (chưa cuộn, chưa mở menu / hộp, không đang gõ). */
   function freshCheck() {
-    if (!/^https?:$/.test(location.protocol) || !window.fetch) return;
+    if (!/^https?:$/.test(location.protocol) || !window.fetch || window.DOI_DIA_CHI) return;
     function mem(store, k, v) { try { if (v === undefined) return store.getItem(k); store.setItem(k, v); } catch (e) { return null; } }
     if (Date.now() - (+mem(sessionStorage, "slife_hoi") || 0) < 60000) return;
     mem(sessionStorage, "slife_hoi", Date.now());

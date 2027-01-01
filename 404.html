@@ -3,16 +3,17 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+<!-- doi-dia-chi --><script>if(location.hostname==="honggiabaonguyen271200-star.github.io"){window.DOI_DIA_CHI=1;location.replace("https://slife-sneaker.honggiabaonguyen271200.workers.dev/"+location.pathname.replace(/^\/B-o(\/|$)/i,"")+location.search+location.hash)}</script><!-- /doi-dia-chi -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Không tìm thấy trang — S&amp;LIFE Sneaker</title>
 <script>
   // Link chia sẻ sp/<mã>.html của mẫu đã bán hết: mở trang sản phẩm như bình thường
   var m = location.pathname.match(/^(.*\/)sp\/([^\/]+?)(?:\.html)?\/?$/);
-  if (m) location.replace(m[1] + "product.html?id=" + m[2]);
+  if (m && !window.DOI_DIA_CHI) location.replace(m[1] + "product.html?id=" + m[2]);
   // Link lọc sp/loc/<hãng>--<dòng>--size-<size>.html không còn (size đã hết): mở trang danh mục cùng bộ lọc
   var l = location.pathname.match(/^(.*\/)sp\/loc\/([^\/]+?)(?:\.html)?\/?$/);
-  if (l) {
+  if (l && !window.DOI_DIA_CHI) {
     var q = [], parts = l[2].split("--");
     if (/^size-/.test(parts[parts.length - 1])) q.push("size=" + parts.pop().slice(5).replace("-", "."));
     if (parts[0] === "nhu-cau") q.unshift("nhu-cau=" + parts[1]);
@@ -24,6 +25,6 @@
 </head>
 <body>
 <h1>Không tìm thấy trang</h1>
-<p>Trang này không còn hoặc link bị sai. <a href="https://honggiabaonguyen271200-star.github.io/B-o/">Về trang chủ S&amp;LIFE Sneaker</a></p>
+<p>Trang này không còn hoặc link bị sai. <a href="https://slife-sneaker.honggiabaonguyen271200.workers.dev/">Về trang chủ S&amp;LIFE Sneaker</a></p>
 </body>
 </html>

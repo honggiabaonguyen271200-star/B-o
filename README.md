@@ -2,8 +2,8 @@
 
 Website của shop **S&LIFE Sneaker**, dựng từ bảng hàng sẵn trên Google Sheet. Khách xem giày (chỉ hàng sẵn) theo hãng → dòng → mẫu, chọn size, rồi gửi yêu cầu cho shop qua **Facebook** — tư vấn và chốt đơn trong tin nhắn, website không thu tiền.
 
-- Web đang chạy: https://honggiabaonguyen271200-star.github.io/B-o/
-- HTML/CSS/JavaScript thuần: **không cần server, không build, không cài gì thêm**. Đưa lên GitHub Pages là chạy (miễn phí).
+- Web đang chạy: https://slife-sneaker.honggiabaonguyen271200.workers.dev/
+- HTML/CSS/JavaScript thuần: **không cần server, không build, không cài gì thêm**. Chạy trên Cloudflare (miễn phí).
 
 > Mở file này dạng dễ đọc trong Antigravity / VS Code: nhấn **Ctrl + Shift + V**.
 
@@ -110,18 +110,17 @@ Chi tiết: [HUONG-DAN-CAP-NHAT-ANH.md](HUONG-DAN-CAP-NHAT-ANH.md).
 - **Dòng giày:** mục `window.LINES`. Ví dụ thêm dòng 9060 cho New Balance: `["9060", /9060/i],`.
 - **Lưu ý form:** mục `window.FIT_NOTES` (lời khuyên chọn size theo dòng giày).
 
-## Đưa web lên mạng (GitHub Pages)
+## Đưa web lên mạng (Cloudflare)
 
-1. Repo trên GitHub → **Settings → Pages**.
-2. *Source*: **Deploy from a branch**, nhánh `claude/shoe-shop-website-3dln52`, thư mục **/ (root)** → **Save**.
-3. Sau 1–2 phút web chạy tại https://honggiabaonguyen271200-star.github.io/B-o/
-4. Có tên miền riêng (VD `slifesneakers.vn`): điền vào **Custom domain** trong trang Pages, trỏ DNS theo hướng dẫn của GitHub, rồi sửa `siteUrl` trong `data/shop.js`. Xem [HUONG-DAN-TEN-MIEN.md](HUONG-DAN-TEN-MIEN.md).
+1. Đẩy thay đổi lên GitHub, nhánh `claude/shoe-shop-website-3dln52`. Cloudflare tự lấy bản mới, sau vài phút web chạy tại https://slife-sneaker.honggiabaonguyen271200.workers.dev/
+2. GitHub Pages vẫn để bật, chỉ để link `github.io` cũ tự chuyển sang địa chỉ mới. Không tắt.
+3. Đổi tên miền: sửa một dòng `siteUrl` trong `data/shop.js` rồi chạy `python scripts/static_pages.py`. Xem [HUONG-DAN-TEN-MIEN.md](HUONG-DAN-TEN-MIEN.md).
 
 ## Cài web thành app trên điện thoại
 
 Web có sẵn biểu tượng app (`manifest.webmanifest`, icon trong `images/brand/`), không cần App Store, không tốn phí.
 
-- **iPhone (Safari):** mở https://honggiabaonguyen271200-star.github.io/B-o/ → nút **Chia sẻ** (ô vuông có mũi tên lên) → **Thêm vào MH chính** → bật **Mở dưới dạng ứng dụng web** (nếu có) → **Thêm**.
+- **iPhone (Safari):** mở https://slife-sneaker.honggiabaonguyen271200.workers.dev/ → nút **Chia sẻ** (ô vuông có mũi tên lên) → **Thêm vào MH chính** → bật **Mở dưới dạng ứng dụng web** (nếu có) → **Thêm**.
 - **Android (Chrome):** mở link trên → nút **⋮** → **Thêm vào màn hình chính** / **Cài đặt ứng dụng**.
 
 Mở từ biểu tượng: web chạy toàn màn hình như app, có nút **‹ Quay lại** cạnh nút menu (app không có nút lùi của trình duyệt). Rời app hơn 30 phút rồi mở lại thì trang tự tải lại để thấy hàng mới nhất. Cập nhật hàng / ảnh như cũ, app tự thấy bản mới, không cần cài lại.

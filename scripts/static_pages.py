@@ -67,6 +67,19 @@ def site_url():
     return m.group(1).rstrip("/") + "/" if m else None
 
 
+OLD_HOST, OLD_PATH = "honggiabaonguyen271200-star.github.io", "B-o"  # địa chỉ cũ (GitHub Pages), vẫn để chạy cho link đã gửi khách
+MOVE_RE = re.compile(r"<!-- doi-dia-chi -->.*?<!-- /doi-dia-chi -->\n?", re.S)
+
+
+def move_tag(base):
+    """Đoạn chuyển hướng: chỉ chạy khi web mở ở địa chỉ cũ, sang đúng trang đó ở siteUrl, giữ nguyên ?… và #…
+    Các đoạn tự chuyển trang khác phải kiểm window.DOI_DIA_CHI để không giành quyền chuyển."""
+    if "//" + OLD_HOST + "/" in base:
+        return ""
+    return ('<!-- doi-dia-chi --><script>if(location.hostname===%s){window.DOI_DIA_CHI=1;location.replace(%s+location.pathname.replace(/^\\/%s(\\/|$)/i,"")'
+            '+location.search+location.hash)}</script><!-- /doi-dia-chi -->\n') % (json.dumps(OLD_HOST), json.dumps(base), OLD_PATH)
+
+
 def money(k):
     return "{:,}".format(int(k) * 1000).replace(",", ".") + "₫"
 
@@ -263,10 +276,10 @@ def page_404(base):
 <script>
   // Link chia sẻ sp/<mã>.html của mẫu đã bán hết: mở trang sản phẩm như bình thường
   var m = location.pathname.match(/^(.*\\/)sp\\/([^\\/]+?)(?:\\.html)?\\/?$/);
-  if (m) location.replace(m[1] + "product.html?id=" + m[2]);
+  if (m && !window.DOI_DIA_CHI) location.replace(m[1] + "product.html?id=" + m[2]);
   // Link lọc sp/loc/<hãng>--<dòng>--size-<size>.html không còn (size đã hết): mở trang danh mục cùng bộ lọc
   var l = location.pathname.match(/^(.*\/)sp\/loc\/([^\/]+?)(?:\.html)?\/?$/);
-  if (l) {
+  if (l && !window.DOI_DIA_CHI) {
     var q = [], parts = l[2].split("--");
     if (/^size-/.test(parts[parts.length - 1])) q.push("size=" + parts.pop().slice(5).replace("-", "."));
     if (parts[0] === "nhu-cau") q.unshift("nhu-cau=" + parts[1]);
@@ -531,7 +544,7 @@ def filter_pages(base, in_stock, share_imgs, share_dims, tpl):
             pages[key + ".html"] = text
             continue
         meta = [
-            '<meta charset="utf-8">',
+            '<meta charset="utf-8">\n' + move_tag(base).rstrip("\n"),
             '<meta name="viewport" content="width=device-width, initial-scale=1">',
             "<title>%s — S&amp;LIFE Sneaker</title>" % e(title),
             '<meta name="description" content="%s">' % e(desc),
@@ -550,7 +563,7 @@ def filter_pages(base, in_stock, share_imgs, share_dims, tpl):
             '<meta property="og:image:alt" content="%s">' % e(title),
             '<meta name="twitter:card" content="summary_large_image">',
             '<link rel="icon" type="image/png" sizes="32x32" href="../../images/brand/favicon-32.png">',
-            "<script>location.replace(%s + location.search.replace(/^\\?/, '&') + location.hash);</script>" % json.dumps("../../" + target),
+            "<script>if (!window.DOI_DIA_CHI) location.replace(%s + location.search.replace(/^\\?/, '&') + location.hash);</script>" % json.dumps("../../" + target),
             "<style>body{margin:48px 16px;font:16px/1.5 system-ui,sans-serif;color:#16122B;text-align:center}a{color:#004AAD}</style>",
         ]
         body = '<p>Đang mở danh sách giày…</p>\n<p><a href="../../%s">%s</a></p>' % (e(target), e(title))
@@ -574,6 +587,7 @@ CANONICAL = {"index.html": "", "gioi-thieu.html": "gioi-thieu.html", "lien-he.ht
              "chinh-sach-bao-mat.html": "chinh-sach-bao-mat.html", "size-guide.html": "size-guide.html"}
 OG_IMAGE_RE = re.compile(r'(<meta property="og:image" content=")[^"]*?(images/brand/[^"]+")')
 CANON_RE = re.compile(r'<link rel="canonical" href="[^"]*">\n?')
+OG_URL_RE = re.compile(r'<meta property="og:url" content="[^"]*">\n?')
 
 
 def write_site_meta(base):
@@ -586,9 +600,10 @@ def write_site_meta(base):
         text = path.read_text(encoding="utf-8")
         new = OG_IMAGE_RE.sub(lambda m: m.group(1) + base + m.group(2), text)
         if name in CANONICAL:
-            tag = '<link rel="canonical" href="%s">\n' % html.escape(base + CANONICAL[name], quote=True)
-            new = CANON_RE.sub("", new)
+            tag = '<meta property="og:url" content="{0}">\n<link rel="canonical" href="{0}">\n'.format(html.escape(base + CANONICAL[name], quote=True))
+            new = OG_URL_RE.sub("", CANON_RE.sub("", new))
             new = new.replace('<meta property="og:type" content="website">\n', '<meta property="og:type" content="website">\n' + tag, 1)
+        new = MOVE_RE.sub("", new).replace('<meta charset="utf-8">\n', '<meta charset="utf-8">\n' + move_tag(base), 1)
         if new != text:
             path.write_text(new, encoding="utf-8")
 
@@ -764,7 +779,7 @@ def main():
             if f.name not in keep_img:
                 f.unlink()
 
-    (ROOT / "404.html").write_text(page_404(base), encoding="utf-8")
+    (ROOT / "404.html").write_text(page_404(base).replace('<meta charset="utf-8">\n', '<meta charset="utf-8">\n' + move_tag(base), 1), encoding="utf-8")
     n = write_sitemap(base, in_stock)
     write_preload(hero_star(in_stock, manifest))
     write_home_links(in_stock, lines)

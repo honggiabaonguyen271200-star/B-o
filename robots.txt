@@ -4,4 +4,4 @@ Disallow: /dat-hang.html
 Disallow: /cart.html
 Disallow: /yeu-cau.html
 
-Sitemap: https://honggiabaonguyen271200-star.github.io/B-o/sitemap.xml
+Sitemap: https://slife-sneaker.honggiabaonguyen271200.workers.dev/sitemap.xml
