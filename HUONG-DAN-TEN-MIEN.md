@@ -21,6 +21,8 @@ Danh sách việc cần làm để website "chuẩn chỉnh" — đúng luật, 
 
 ## 3. Tên miền .vn
 
+> **Lưu ý 01/01/2027:** mua tên miền thì làm được ngay (bước 1, 2), nhưng **chưa làm bước 3–7** (trỏ về GitHub). GitHub Pages không cho dùng làm web bán hàng, shop đang chờ duyệt chuyển chỗ chứa: `docs/phuong-an-chuyen-cho-chua-web.md`.
+
 1. **Chọn tên**: ngắn, dễ đọc qua điện thoại, VD `slifesneakers.vn`, `slife.vn`, `slifesneakers.com.vn`. Tránh dấu gạch ngang và chữ dễ nhầm.
 2. **Mua tại nhà đăng ký được VNNIC công nhận** (VD: Mắt Bão, PA Việt Nam, Nhân Hòa, iNET, Tenten…). Tra tên còn trống và danh sách nhà đăng ký tại https://vnnic.vn.
    - Cá nhân đăng ký được, cần CCCD; chủ tên miền phải **xác thực thông tin** theo hướng dẫn của nhà đăng ký.
