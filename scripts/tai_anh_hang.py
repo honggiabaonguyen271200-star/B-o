@@ -537,3 +537,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+    try:  # ảnh New Balance hay sáng hơn giày thật: liệt kê mẫu cần soát màu
+        import kiem_mau_anh
+        kiem_mau_anh.run()
+    except Exception as e:
+        print("Chưa kiểm được màu ảnh bìa:", e)

@@ -2018,3 +2018,5 @@ button.sec__link svg { width: 16px; height: 16px; }
   .mega .nd__a:not(.nd__a--season) .nd__img { width: 74px; background: var(--mist); }
 }
 @media (min-width: 900px) and (max-width: 1199px) { .needs .nd__a--season .nd__img { width: 140px; } .needs .nd__img--more:last-child { display: none; } }
+/* Nhảy tới ảnh thực tế (01/01: ảnh hãng hay sáng hơn màu ngoài đời) */
+.gallery__real { justify-self: start; align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--c-cobalt, #004AAD); font: inherit; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

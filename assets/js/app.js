@@ -2552,6 +2552,8 @@
       mainBox.insertAdjacentHTML("beforeend", '<a class="btn btn--fb btn--sm gallery__ph-cta" href="' + esc(SHOP.facebookChat) + '" target="_blank" rel="noopener" data-fb data-fb-copy>' + I.camera + "Nhắn Facebook xin ảnh thật</a>");
     }
     loadShots(p, addShot);
+    // Ảnh hãng chụp trong phòng sáng, giày bạc / sáng màu hay nhạt hơn ngoài đời (chủ shop báo 01/01): mẫu chưa có ảnh thực tế thì nói rõ
+    if (known) $("[data-ctl]", root).insertAdjacentHTML("afterend", '<p class="gallery__ref" data-tone>Ảnh chụp trong phòng sáng nên màu ngoài đời có thể đậm hơn. Nhắn shop để xem ảnh ' + (ao ? "món đồ" : "đôi giày") + " thật.</p>");
     // Ảnh thực tế tham khảo (28/12, ảnh do người khác chụp, lấy từ Dewu): images/thuc-te/<MÃ>-1.webp…, xếp sau ảnh của hãng, luôn ghi rõ là ảnh tham khảo
     if (p.code) addScript("images/thuc-te/danh-sach.js", function () {
       var n = Math.min((window.REAL_PHOTOS || {})[p.code] || 0, MAX_SHOTS), first = shots.length;
@@ -2559,11 +2561,18 @@
       refFrom = first;
       for (var i = 1; i <= n; i++) addShot("images/thuc-te/" + p.code + "-" + i + ".webp");
       if (!first) show(0);
-      $("[data-ctl]", root).insertAdjacentHTML("afterend", '<p class="gallery__ref">' + (n > 1 ? "Ảnh " + (first + 1) + " – " + (first + n) : "Ảnh " + (first + 1)) + " là ảnh thực tế để tham khảo, không phải " + (ao ? "món" : "đôi") + " của shop.</p>");
+      $("[data-ctl]", root).insertAdjacentHTML("afterend", '<p class="gallery__ref">' + (n > 1 ? "Ảnh " + (first + 1) + " – " + (first + n) : "Ảnh " + (first + 1)) + " là ảnh thực tế để tham khảo, không phải " + (ao ? "món" : "đôi") + " của shop.</p>" +
+        (first ? '<button type="button" class="link-btn gallery__real" data-real="' + first + '">Xem màu ngoài đời</button>' : ""));
+      var note = $("[data-tone]", root);
+      if (note) note.remove();
     });
     thumbs.addEventListener("click", function (e) {
       var b = e.target.closest("[data-shot]");
       if (b) show(+b.dataset.shot);
+    });
+    $("[data-ctl]", root).parentNode.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-real]");
+      if (b) { show(+b.dataset.real); mainBox.scrollIntoView({ block: "nearest", behavior: REDUCED ? "auto" : "smooth" }); }
     });
     $("[data-ctl]", root).addEventListener("click", function (e) {
       var b = e.target.closest("[data-nav]");
