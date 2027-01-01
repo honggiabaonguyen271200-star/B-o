@@ -1,4 +1,4 @@
-# Phương án chuyển chỗ chứa web (01/01/2027) — chờ chủ shop duyệt
+# Phương án chuyển chỗ chứa web (01/01/2027) — chủ shop đã duyệt 01/01/2027
 
 ## Vì sao chuyển
 GitHub Pages ghi rõ không cho dùng làm nơi chứa miễn phí cho việc kinh doanh online / web bán hàng
@@ -16,6 +16,22 @@ GitHub Pages ghi rõ không cho dùng làm nơi chứa miễn phí cho việc ki
 
 Không chọn: Cloudflare Pages (tự bỏ đuôi `.html`, lệch link chuẩn đã khai với Google), Vercel miễn phí
 (các bài so sánh ghi là cấm kinh doanh), Netlify miễn phí (các bài so sánh ghi khoảng 15 GB lượt tải mỗi tháng, hết thì web dừng).
+
+## Tiến độ
+- [x] Cấu hình (`wrangler.jsonc`, `.assetsignore`, `_redirects`, `_headers`) và cắt file 54 MB: xong 01/01, chạy thử bằng công cụ Cloudflare trên máy đạt (trang chính, tìm bằng hình ảnh, không lộ file nội bộ).
+- [ ] Chủ shop tạo tài khoản và nối kho web (bên dưới).
+- [ ] Mua tên miền, gắn vào Cloudflare, đổi `siteUrl`, chuyển hướng địa chỉ cũ.
+
+## Chủ shop nối kho web vào Cloudflare (làm trên máy tính)
+1. Vào dash.cloudflare.com → đăng ký bằng email, xác nhận email. Gói miễn phí, không cần thẻ. Bật xác thực hai lớp.
+2. Bên trái chọn **Workers & Pages** → **Create application** → **GitHub**.
+3. GitHub hỏi quyền: chọn **Only select repositories** → chọn **B-o** → cài.
+4. Chọn kho **B-o**, điền:
+   - Tên: `slife-sneaker` (phải đúng chữ này)
+   - Git branch: `claude/shoe-shop-website-3dln52`
+   - Build command: để trống
+   - Deploy command: `npx wrangler deploy` (để nguyên)
+5. Bấm **Save and Deploy**, chờ xong thì gửi link `….workers.dev` cho trợ lý kiểm tra. Web cũ vẫn chạy bình thường.
 
 ## Các bước
 1. Chủ shop mua tên miền, chưa trỏ đi đâu.

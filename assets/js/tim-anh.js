@@ -1,7 +1,7 @@
 /* Tìm mẫu bằng hình ảnh (chủ shop yêu cầu 26/12). Chỉ tải khi bấm nút máy ảnh ở ô tìm kiếm.
    Ảnh được so ngay trên máy của người dùng, không gửi đi đâu:
    - assets/tim-anh/khoanh.onnx     khoanh từng đôi trong ảnh: DINOv2-small (Meta, Apache 2.0, 15 MB)
-   - assets/tim-anh/nhan-dien.onnx  nhận mẫu: Marqo FashionSigLIP (Apache 2.0, 54 MB)
+   - assets/tim-anh/nhan-dien.onnx.1 … .3  nhận mẫu: Marqo FashionSigLIP (Apache 2.0, 54 MB, cắt 3 phần)
    - assets/tim-anh/can-chinh.bin   phép căn chỉnh theo ảnh của shop (bỏ qua nền, ánh sáng, góc chụp)
    - assets/tim-anh/ort*         onnxruntime-web (Microsoft, giấy phép MIT) để chạy máy nhận diện trong trình duyệt
    - data/tim-anh.json + .bin    "dấu vân tay" của mọi ảnh sản phẩm, do scripts/tim_anh.py tạo
@@ -14,7 +14,8 @@
   function url(p) { return new URL(p, document.baseURI).href; }
 
   // Tải file lớn có báo phần trăm; giữ lại trong máy (Cache Storage) để lần sau mở nhanh
-  function getBig(path, version, onPart, size) { // size: cỡ file thật (máy chủ gửi bản nén nên content-length nhỏ hơn)
+  // cuts: file được cắt thành mấy phần (<file>.1, .2…) vì nơi chứa web chỉ nhận file tối đa 25 MB; ở đây ghép lại
+  function getBig(path, version, onPart, size, cuts) { // size: cỡ file thật (máy chủ gửi bản nén nên content-length nhỏ hơn)
     var u = url(path) + "?v=" + version;
     function read(res) {
       if (!res.ok) throw new Error("HTTP " + res.status);
@@ -31,7 +32,29 @@
         return rd.read().then(step);
       });
     }
-    function net() { return fetch(u).then(read); }
+    function joined() {
+      var got = [], urls = [];
+      for (var i = 0; i < cuts; i++) { got.push(0); urls.push(url(path + "." + (i + 1)) + "?v=" + version); }
+      return Promise.all(urls.map(function (x, i) {
+        return fetch(x).then(function (res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          if (!res.body || !res.body.getReader) return res.arrayBuffer().then(function (b) { return [new Uint8Array(b)]; });
+          var rd = res.body.getReader(), parts = [];
+          return rd.read().then(function step(r) {
+            if (r.done) return parts;
+            parts.push(r.value); got[i] += r.value.length;
+            onPart(Math.min(1, got.reduce(function (a, n) { return a + n; }, 0) / size));
+            return rd.read().then(step);
+          });
+        });
+      })).then(function (all) {
+        var out = new Uint8Array(size), o = 0;
+        all.forEach(function (ps) { ps.forEach(function (p) { out.set(p, o); o += p.length; }); });
+        if (o !== size) throw new Error("size");
+        return out.buffer;
+      });
+    }
+    function net() { return cuts ? joined() : fetch(u).then(read); }
     if (!window.caches) return net();
     return caches.open("slife-tim-anh").then(function (c) {
       return c.match(u).then(function (hit) {
@@ -72,7 +95,7 @@
       return Promise.all([
         getBig("data/tim-anh.bin", info.v, function () {}),
         getBig(DIR + "khoanh.onnx", "1", part(0), info.size[0]),
-        getBig(DIR + "nhan-dien.onnx", info.model, part(1), info.size[1]),
+        getBig(DIR + "nhan-dien.onnx", info.model, part(1), info.size[1], info.cuts),
         getBig(DIR + "can-chinh.bin", info.model, function () {}),
       ]).then(function (b) {
         var rows = info.n.reduce(function (a, x) { return a + x; }, 0);

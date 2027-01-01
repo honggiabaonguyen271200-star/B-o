@@ -1,0 +1,6 @@
+https://*.workers.dev/*
+  X-Robots-Tag: noindex
+/images/*
+  Cache-Control: public, max-age=3600
+/assets/tim-anh/*
+  Cache-Control: public, max-age=86400

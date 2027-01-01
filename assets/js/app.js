@@ -3006,7 +3006,7 @@
     if (!main) return;
     function tag(r) { return r && r.ok ? (r.headers.get("etag") || r.headers.get("last-modified") || "").replace(/^W\//, "") : ""; }
     fetch(main, { method: "HEAD", cache: "no-store" }).then(function (r) {
-      var day = r.ok && r.headers.get("last-modified");
+      var day = r.ok && (r.headers.get("last-modified") || r.headers.get("etag")); // Cloudflare chỉ gửi etag
       if (!day || day === mem(localStorage, "slife_ban")) return;
       return Promise.all(files.concat(here).map(function (u) {
         return fetch(u, { cache: "force-cache" }).then(function (old) {

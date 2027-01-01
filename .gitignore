@@ -17,3 +17,5 @@ images/goc/
 
 # Ảnh tải thử (scripts/tai_anh_hang.py --thu) — chỉ để xem trên máy
 images/tai-ve/
+.wrangler/
+node_modules/

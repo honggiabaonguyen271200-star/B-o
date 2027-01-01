@@ -75,6 +75,11 @@ def digest(*paths):
     return h.hexdigest()[:10]
 
 
+def know_parts():
+    """nhan-dien.onnx (54 MB) được cắt thành .1 .2 .3 vì nơi chứa web chỉ nhận file tối đa 25 MB; ghép lại đúng thứ tự."""
+    return sorted(LIB.glob("nhan-dien.onnx.*"), key=lambda p: int(p.suffix[1:]))
+
+
 def session():
     global _ses
     if _ses is None:
@@ -83,7 +88,7 @@ def session():
         so = ort.SessionOptions()
         so.intra_op_num_threads = 1
         cal = np.fromfile(LIB / "can-chinh.bin", "<f4")
-        _ses = (ort.InferenceSession(str(LIB / "nhan-dien.onnx"), so, providers=["CPUExecutionProvider"]),
+        _ses = (ort.InferenceSession(b"".join(p.read_bytes() for p in know_parts()), so, providers=["CPUExecutionProvider"]),
                 cal[:RAW], cal[RAW:2 * RAW], cal[2 * RAW:2 * RAW + RAW * DIM].reshape(RAW, DIM))
     return _ses
 
@@ -138,7 +143,7 @@ def run(redo=False):
     codes = [c for c in dict.fromkeys(p.get("code") or p["id"] for p in products) if photos.get(c)]
     fam = families(products)
     names = sorted({fam[c] for c in codes} - {""})
-    model = digest(LIB / "nhan-dien.onnx", LIB / "can-chinh.bin")
+    model = digest(*know_parts(), LIB / "can-chinh.bin")
     old, real = {}, {}  # real: ảnh nào chụp ngoài đời (đã xem lần trước thì không xem lại)
     if BOOK.exists() and BIN.exists() and not redo:
         book = json.loads(BOOK.read_text(encoding="utf-8"))
@@ -171,7 +176,7 @@ def run(redo=False):
             new = [one(f) for f, _ in todo]
         old.update(zip(todo, new))
     data = np.stack([old[f] for f in files]).tobytes()
-    info = {"v": hashlib.md5(data).hexdigest()[:10], "model": model, "size": [(LIB / n).stat().st_size for n in ("khoanh.onnx", "nhan-dien.onnx")], "dim": DIM, "codes": codes, "n": [len(use[c]) for c in codes],
+    info = {"v": hashlib.md5(data).hexdigest()[:10], "model": model, "size": [(LIB / "khoanh.onnx").stat().st_size, sum(p.stat().st_size for p in know_parts())], "cuts": len(know_parts()), "dim": DIM, "codes": codes, "n": [len(use[c]) for c in codes],
             "lines": names, "line": [names.index(fam[c]) if fam[c] else -1 for c in codes]}
     for path, blob in ((BIN, data), (INFO, json.dumps(info, ensure_ascii=False, separators=(",", ":")).encode()),
                        (BOOK, json.dumps({"model": model, "files": files, "real": skipped}, separators=(",", ":")).encode())):

@@ -1,0 +1,20 @@
+# Không đưa lên web (chỉ dùng khi làm việc)
+.git
+.agents
+.claude
+.impeccable
+.wrangler
+.gitignore
+.gitattributes
+.assetsignore
+.nojekyll
+node_modules
+wrangler.jsonc
+*.md
+*.bat
+/docs
+/scripts
+/data/*.csv
+/data/ngay-ve.json
+/images/goc
+/images/tai-ve

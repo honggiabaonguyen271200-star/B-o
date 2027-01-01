@@ -1,0 +1,6 @@
+// Chỗ chứa web trên Cloudflare (docs/phuong-an-chuyen-cho-chua-web.md). Tên "slife-sneaker" phải trùng tên đặt trên Cloudflare.
+{
+  "name": "slife-sneaker",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": ".", "html_handling": "none", "not_found_handling": "404-page" }
+}
