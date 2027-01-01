@@ -950,7 +950,7 @@
 "hq4307-003": {"since":"","on":true},
 "hq4307-005": {"since":"","on":true},
 "hq4307-101": {"since":"","on":false},
-"hq4307-200": {"since":"2026-11-16","on":true},
+"hq4307-200": {"since":"2026-11-16","on":false},
 "hq4307-301": {"since":"","on":true},
 "hq4307-400": {"since":"","on":true},
 "hq4307-601": {"since":"","on":true},
